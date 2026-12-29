@@ -154,3 +154,22 @@ for(const [tab,key,q,expected] of [
  }
 }
 console.log('Eight station selectors passed filter, empty-state, arrow and Enter tests')
+
+const {photos,credit}=await import('./dist/photos.mjs')
+const {coffeeLink,repository}=await import('./dist/support.mjs')
+const {readFileSync,readdirSync}=await import('node:fs')
+const pageHTML=readFileSync('dist/index.html','utf8')
+assert(pageHTML.includes('href="'+repository+'"'))
+assert.equal(photos.length,places.length+1)
+assert.equal(readdirSync('dist/photos').length,photos.length)
+assert.equal(new Set(photos.map(p=>p.original)).size,photos.length)
+for(const [i,p] of photos.entries()){
+  assert.equal(readFileSync('dist/'+p.src).toString('ascii',8,12),'WEBP')
+  assert(p.alt && p.author && p.year && p.label)
+  assert(p.original.startsWith('https://commons.wikimedia.org/wiki/File:'))
+  assert(p.license.startsWith('https://creativecommons.org/licenses/'))
+  assert(credit(i).includes(p.original)&&credit(i).includes(p.license))
+}
+assert.equal(coffeeLink('https://www.buymeacoffee.com/example/'),'https://buymeacoffee.com/example')
+for(const bad of ['', 'https://buymeacoffee.com/', 'https://notbuymeacoffee.com/user','https://buymeacoffee.com/user?ref=test','javascript:alert(1)'])assert.equal(coffeeLink(bad),'')
+console.log('Photo files, credits, GitHub destination and optional coffee link passed')

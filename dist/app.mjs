@@ -1,3 +1,4 @@
+import {photos,credit} from './photos.mjs'
 import {exitFor,walkLink} from './exits.mjs'
 import {searchStations} from './search.mjs'
 import {stationLines} from './network.mjs'
@@ -31,7 +32,7 @@ function gateGuide(p){
  <div class="row wrap between"><a href="${walkLink(p)}" target="_blank" rel="noopener">Walking directions ↗</a>${source}</div></div>`
 }
 function cards(list){return '<div class="grid">'+list.map(p=>`<article>
-${btn('<img alt="" src="'+p.id+'.webp"><small>'+p.type+'</small><h3>'+p.name+'</h3><div class="sub">'+icon('train')+' '+p.station+(p.route?' · '+(p.route.legs.length?p.route.legs.length+(p.route.legs.length===1?' segment':' segments'):'Same station'):'')+'</div>'+gateHint(p),'place:'+p.id,'card')}
+${btn('<img loading="lazy" decoding="async" alt="'+photos[p.id].alt+'" src="'+photos[p.id].src+'"><small>'+p.type+'</small><h3>'+p.name+'</h3><div class="sub">'+icon('train')+' '+p.station+(p.route?' · '+(p.route.legs.length?p.route.legs.length+(p.route.legs.length===1?' segment':' segments'):'Same station'):'')+'</div>'+gateHint(p),'place:'+p.id,'card')}
 ${btn(icon('save'),'saved:'+p.id,'save '+(db.saved.includes(p.id)?'saved':''),(db.saved.includes(p.id)?'Unsave ':'Save ')+p.name)}</article>`).join('')+'</div>'+(list.length?'':'<p>No matches here. Try another station or category.</p>')}
 function home(){
  let range=['All distances','Nearby','Farther'],list=discover(s.station,s.filter,s.range)
@@ -94,7 +95,7 @@ function changeStation(key,name){
 const closeBar=t=>'<div class="row between"><h3>'+t+'</h3>'+btn('✕','close','text','Close')+'</div>'
 function detail(id){
  const p=places[id]
- modal.innerHTML=closeBar(p.name)+`<img alt="" src="${p.id}.webp"><small>${p.type} · ${p.station}</small><p>${p.desc}</p>${gateGuide(p)}<div class="row wrap">${btn('Metro route','route:'+p.id,'primary')}<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.name+', Delhi')}">Open map ↗</a></div><p class="sub">Suggested station only. Check the final walk, hours and entry fees before leaving. Image is illustrative.</p><div class="row wrap">${['saved','visited'].map((k,i)=>btn(db[k].includes(id)?['Unsave','Remove stamp'][i]:['Save place','Mark visited'][i],k+':'+id)).join('')}</div>`
+ modal.innerHTML=closeBar(p.name)+`<img class="placePhoto" alt="${photos[p.id].alt}" src="${photos[p.id].src}"><div class="photoCredit">${credit(p.id)}</div><small>${p.type} · ${p.station}</small><p>${p.desc}</p>${gateGuide(p)}<div class="row wrap">${btn('Metro route','route:'+p.id,'primary')}<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.name+', Delhi')}">Open map ↗</a></div><p class="sub">Suggested station only. Check the final walk, hours and entry fees before leaving.</p><div class="row wrap">${['saved','visited'].map((k,i)=>btn(db[k].includes(id)?['Unsave','Remove stamp'][i]:['Save place','Mark visited'][i],k+':'+id)).join('')}</div>`
  if(!modal.open)modal.showModal()
 }
 function trip(r){
@@ -155,6 +156,8 @@ function render(){
  $('main').innerHTML=name==='Discover'?home():'<section class="content narrow">'+[home,together,metro,day,passport,her][tabs.indexOf(name)]()+'</section>'
  if(name==='Metro')calculate()
 }
+const gallery=$('#photoList')
+gallery.innerHTML=photos.map((p,i)=>'<li>'+p.alt+'<br>'+credit(i)+'</li>').join('')
 document.onclick=async e=>{
  if(e.target.id==='sourceLink'){
    e.preventDefault()

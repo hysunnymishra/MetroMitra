@@ -5,3 +5,4 @@
 - Never place test calls to emergency contacts. Verify tel links by inspection.
 - No credentials in Git or administrative keys in the browser. Test ownership isolation before enabling cloud sync.
 - Preserve zero-cost local use and local guest mode.
+- Use documented, real photography only. Keep credit and license links with each local image.
