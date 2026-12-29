@@ -1,3 +1,4 @@
+import {additions} from './guide.mjs'
 import { corridors, stations, walks } from './network.mjs'
 export { stations }
 export const lines=Object.fromEntries(Object.entries(corridors).map(([line,names])=>[line,names.join('|')]))
@@ -73,10 +74,13 @@ export const places=[
  ['Lotus Temple','Kalkaji Mandir','Art','Study the petal shapes from the approach gardens.'],
  ['Qutub Minar','Qutub Minar','Heritage','Explore the carved stonework around the minaret.'],
  ['Hauz Khas Village','Green Park','Nature','Pair lakeside views with a café stop.',1]
-].map(([name,station,type,desc,date],id)=>({name,station,type,desc,date,id}))
+].map(([name,station,type,desc,date],id)=>({name,station,type,desc,date,id})).concat(additions.map((p,i)=>({...p,id:i+13})))
 export function discover(start,filter='All',range='All'){
  const routes=paths(start)
- return places.map(p=>({...p,route:routes[p.station]})).filter(p=>(filter==='All'||(filter==='Dates'?p.date:p.type===filter))&&(range==='All'||(range==='Nearby')===(p.route.legs.length<=2))).sort((a,b)=>a.route.cost-b.route.cost)
+ return places.map(p=>{
+   const station=p.alternate&&routes[p.alternate].cost<routes[p.station].cost?p.alternate:p.station
+   return {...p,station,route:routes[station]}
+ }).filter(p=>(filter==='All'||(filter==='Dates'?p.date:p.type===filter))&&(range==='All'||(range==='Nearby')===(p.route.legs.length<=2))).sort((a,b)=>a.route.cost-b.route.cost)
 }
 export function itinerary(start,limit,filter){
  const items=[]

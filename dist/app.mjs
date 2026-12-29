@@ -1,3 +1,4 @@
+import {nearbyLink,locality,stationGuide} from './guide.mjs'
 import {aquaEstimate,reducedDay,fareSource} from './fares.mjs'
 import {photos,credit} from './photos.mjs'
 import {exitFor,walkLink} from './exits.mjs'
@@ -6,13 +7,14 @@ import {stationLines} from './network.mjs'
 import {isWalk,lines,stations,paths,meet,places,discover,itinerary} from './core.mjs'
 const $=q=>document.querySelector(q),modal=$('dialog')
 const icons={pin:'M20 10Q20 15 12 22Q4 15 4 10A8 8 0 1 1 20 10M15 10A3 3 0 1 1 9 10A3 3 0 1 1 15 10',arrow:'M3 12H21M14 5L21 12L14 19',down:'M6 9L12 15L18 9',save:'M6 3H18V21L12 17L6 21Z',Dates:'M12 21L3 12C-3 3 8 0 12 7C16 0 27 3 21 12Z',Nature:'M3 21L15 10M6 18C-2 5 14 7 21 3Q21 23 6 18',Food:'M3 5H17V13Q17 18 12 18H8Q3 18 3 13ZM17 6Q25 6 20 12H17M3 21H19',Heritage:'M2 8L12 2L22 8ZM5 11V18M12 11V18M19 11V18M2 21H22',Art:'M3 3H21V21H3ZM3 18L10 10L21 21M17 7H16',All:'M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM14 14H21V21H14Z',Her:'M12 2L21 6V11Q21 18 12 22Q3 18 3 11V6ZM8 12L11 15L16 9',train:'M5 18V6Q5 3 9 3H15Q19 3 19 6V18ZM5 12H19M8 18L5 22M16 18L19 22M9 15H8M16 15H15',swap:'M3 8H21L16 3M21 16H3L8 21'}
+icons.Shopping='M4 7H20L21 21H3ZM8 10V6A4 4 0 0 1 16 6V10';icons.Sports='M2 12A10 10 0 1 0 22 12A10 10 0 1 0 2 12M2 12H22M12 2V22'
 const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[k]+'"/></svg>'
 const btn=(label,action,cls='',aria='')=>`<button class="${cls}" data-act="${action}" ${aria?'aria-label="'+aria+'"':''}>${label}</button>`
 const select=(key,values,val,label)=>values===stations?
  btn('<span>'+val+'</span>'+icon('down'),'choose:'+key,'stationTrigger',label+' · '+val+' · Search stations'):`<select aria-label="${label}" data-key="${key}">${values.map(n=>'<option '+(n===val?'selected':'')+'>'+n+'</option>').join('')}</select>`
-const tabs=['Discover','Together','Metro','Plan My Day','Passport','Her'],types=['All','Dates','Nature','Heritage','Food','Art']
+const tabs=['Discover','Together','Metro','Plan My Day','Passport','Her'],types=['All','Dates','Nature','Heritage','Food','Art','Shopping','Sports']
 let s={station:'Jor Bagh',from:'Rajiv Chowk',to:'Jor Bagh',a:'Tughlakabad',b:'Rajiv Chowk',filter:'All',range:'All',visits:'4',interest:'All',mode:'Fewest segments',pick:'',cost:'',count:'2',round:false,guardian:'',expiry:0}
-s.reduced=reducedDay();s.card=false
+s.limit=12;s.reduced=reducedDay();s.card=false
 let db={routes:[],saved:[],visited:[]},timer
 try{Object.assign(db,JSON.parse(localStorage.getItem('mitra1')))}catch{}
 function persist(){try{localStorage.setItem('mitra1',JSON.stringify(db))}catch{notice('Storage unavailable. Changes last this session.')}}
@@ -22,27 +24,52 @@ function go(name){modal.close();location.hash=name;render();scrollTo(0,0)}
 const intro=(title,line)=>'<div class="eyebrow">Delhi NCR / '+page()+'</div><h1>'+title+'</h1><p>'+line+'</p>'
 function gateHint(p){
  const exit=exitFor(p)
- return exit?'<span class="exitHint">DMRC exit · Gate '+exit.gate+'</span>':'<span class="exitHint unknown">Exit gate unconfirmed</span>'
+ return exit?'<span class="exitHint">'+(exit.independent?'Guide':'DMRC')+' · Gate '+exit.gate+'</span>':'<span class="exitHint unknown">Walking directions ↗</span>'
 }
 function gateGuide(p){
  const exit=exitFor(p)
  const heading=exit?'Gate '+exit.gate+' · '+exit.side:'Exit gate unconfirmed'
- const note=exit?'DMRC lists this landmark. Check signs for temporary closures.':'No confirmed operator gate for this place. Check signs or ask station staff.'
- const source=exit?'<a href="'+exit.source+'" target="_blank" rel="noopener">DMRC · '+exit.reviewed+' ↗</a>':''
+ const note=exit?(exit.independent?'Independent guide suggestion. Confirm the exit on station signs. The shortest walk and gate availability may change.':'DMRC lists this landmark. Check signs for temporary closures.'):'No confirmed operator gate for this place. Check signs or ask station staff.'
+ const source=exit?'<a href="'+exit.source+'" target="_blank" rel="noopener">'+(exit.independent?'MetroYatra':'DMRC')+' · '+exit.reviewed+' ↗</a>':p.source?'<a href="'+p.source+'" target="_blank" rel="noopener">Station source ↗</a>':''
  return `<div class="exitGuide"><small>${p.station} · Metro exit</small>
  <strong>${heading}</strong><div>To ${p.name}</div><p>${note}</p>
  <div class="row wrap between"><a href="${walkLink(p)}" target="_blank" rel="noopener">Walking directions ↗</a>${source}</div></div>`
 }
-function cards(list){return '<div class="grid">'+list.map(p=>`<article>
-${btn('<img loading="lazy" decoding="async" alt="'+photos[p.id].alt+'" src="'+photos[p.id].src+'"><small>'+p.type+'</small><h3>'+p.name+'</h3><div class="sub">'+icon('train')+' '+p.station+(p.route?' · '+(p.route.legs.length?p.route.legs.length+(p.route.legs.length===1?' segment':' segments'):'Same station'):'')+'</div>'+gateHint(p),'place:'+p.id,'card')}
-${btn(icon('save'),'saved:'+p.id,'save '+(db.saved.includes(p.id)?'saved':''),(db.saved.includes(p.id)?'Unsave ':'Save ')+p.name)}</article>`).join('')+'</div>'+(list.length?'':'<p>No matches here. Try another station or category.</p>')}
+function photo(p,large=false){
+ const pic=p.id<13?photos[p.id]:null
+ if(!pic)return large?'':'<span class="tile '+p.type+'">'+icon(p.type)+'</span>'
+ return '<img loading="lazy" class="'+(large?'placePhoto':'')+'" alt="'+pic.alt+'" src="'+pic.src+'">'+(large?'<div class="photoCredit">'+credit(p.id)+'</div>':'')
+}
+function cards(list){
+ return '<div class="grid">'+list.map(p=>{
+  const saved=db.saved.includes(p.id)
+  const distance=p.route?.legs.length
+  const stop=p.station+(distance?' · '+distance+(distance===1?' segment':' segments'):'')
+  return '<article class="'+(p.id<13?'picture':'compact')+'">'+
+   btn(photo(p)+'<small>'+p.type+' · '+locality(p.station)+'</small><h3>'+p.name+'</h3><div class="sub">'+icon('train')+' '+stop+'</div>'+gateHint(p),'place:'+p.id,'card')+
+   btn(icon('save'),'saved:'+p.id,'save '+(saved?'saved':''),(saved?'Unsave ':'Save ')+p.name)+'</article>'
+ }).join('')+'</div>'
+}
 function home(){
- let range=['All distances','Nearby','Farther'],list=discover(s.station,s.filter,s.range)
- return `<div class="hero"><section><div class="eyebrow">Delhi NCR · Metro guide</div><h1>Explore Delhi,<br><i>station by station.</i></h1><p>Search Delhi, Noida and Gurugram metro stations.</p>
- <div class="field">${icon('train')}${btn(s.station+icon('down'),'choose','','Choose station, '+s.station)}${btn('Explore '+icon('arrow'),'explore','primary')}</div></section></div>
- <section class="content" id="guide"><div class="row between heading"><div><div class="eyebrow">Station guide</div><h2>Explore from ${s.station}</h2></div>${select('range',range,s.range==='All'?range[0]:s.range,'Distance')}</div>
- <div class="filters">${types.map((t,i)=>btn(icon(t)+['All places','Date spots','Nature','Heritage','Food & cafés','Art'][i],'filter:'+t,t===s.filter?'active':'')).join('')}</div>
- <p class="sub">Delhi destinations sorted by route segments. Nearby means up to two segments by metro or connecting walkway. Final walks are separate.</p>${cards(list)}</section>`
+ const range=['All distances','At station','Nearby','Farther']
+ const list=discover(s.station,s.filter,s.range==='At station'?'All':s.range)
+ const here=list.filter(p=>!p.route.legs.length)
+ const other=s.range==='At station'?[]:list.filter(p=>p.route.legs.length)
+ const guideURL=stationGuide(s.station)
+ const links=['Attractions','Parks','Cafés','Markets','Museums'].map(kind=>'<a target="_blank" rel="noopener" href="'+nearbyLink(s.station,kind)+'">'+kind+' ↗</a>').join('')
+ return `<div class="hero"><section>
+ <div class="eyebrow">Delhi NCR · Metro guide</div><h1>Explore Delhi NCR<br><i>by metro.</i></h1>
+ <p>Find a place to visit and the exit to take.</p>
+ <div class="field">${icon('pin')}${btn('Search stations or places…','choose','','Search stations and places')}${btn(icon('arrow'),'choose:guide','primary','Open search')}</div>
+ <div class="shortcuts">${btn(icon('Dates')+'Date spots','quick:Dates')}${btn(icon('train')+'Plan route','nav:Metro')}${btn(icon('Nature')+'Parks','quick:Nature')}</div></section></div>
+ <section class="content" id="guide"><div class="row between heading"><div><div class="eyebrow">${locality(s.station)} · Station guide</div>
+ <h2>Explore from ${s.station}</h2><div class="lineInfo">${lineInfo(s.station)}${guideURL?'<a href="'+guideURL+'" target="_blank" rel="noopener">Station details · MetroYatra ↗</a>':''}</div></div>
+ <div class="row wrap tools">${btn('Change station '+icon('down'),'choose:guide')}${select('range',range,s.range==='All'?range[0]:s.range,'Distance')}</div></div>
+ <div class="filters">${types.map((t,i)=>btn(icon(t)+['All places','Date spots','Nature','Heritage','Food & cafés','Art','Shopping','Sports'][i],'filter:'+t,t===s.filter?'active':'')).join('')}</div>
+ ${s.range==='Farther'?'':here.length?cards(here):'<p>No matching places listed at this station yet. Explore the area on Google Maps or see stops farther along the network.</p>'}
+ <div class="local"><b>${icon('pin')} Around ${s.station} on Google Maps</b><div>${links}</div></div>
+ ${s.range==='At station'?'':'<h2>Beyond this station</h2><p class="sub">Nearby includes up to two metro stops or walking transfers. Final walks are separate. Gate suggestions are directional, not live.</p>'+(other.length?cards(other.slice(0,s.limit)):'<p>No matches at this distance.</p>')}
+ ${other.length>s.limit?btn('Show more places '+icon('down'),'more','expand'):''}</section>`
 }
 const colors={Yellow:'#bf8600',Violet:'#854da3',Blue:'#2676b9',Pink:'#cc6a90',Magenta:'#bd3382',Red:'#c73834',Grey:'#646b71',Green:'#338342','Airport Express':'#dc6415','Rapid Metro':'#173d77',Aqua:'#008c92'}
 const lineColor=l=>colors[l.split(' · ')[0]]||'#65736c'
@@ -52,7 +79,7 @@ function picker(key='guide'){
  choosing=key
  const labels={guide:'Explore from',from:'From',to:'To',a:'Person A',b:'Person B',station:'Start'}
  modal.innerHTML=closeBar(labels[key]+' · Delhi NCR')+
-  '<div class="find"><input type="search" autocomplete="off" autofocus placeholder="Try Rajiv, Sec 52, HUDA or MG" aria-label="Search stations" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="options" maxlength="80"></div>'+
+  `<div class="find"><input type="search" autocomplete="off" autofocus placeholder="${key==='guide'?'Search stations or places':'Try Rajiv, Sec 52, HUDA or MG'}" aria-label="Search stations" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="options" maxlength="80"></div>`+
   '<div id="matches" class="sub" aria-live="polite"></div><div id="options" role="listbox" aria-label="Matching stations"></div>'
  const input=$('dialog input'),list=$('#options')
  modal.scrollTop=0
@@ -69,7 +96,19 @@ function picker(key='guide'){
  function update(){
    matches=searchStations(input.value)
    list.innerHTML=matches.map((n,i)=>'<button type="button" role="option" tabindex="-1" aria-selected="false" id="result-'+i+'" class="option" data-act="chooseStation:'+n+'"><span>'+n+'<span class="lineInfo">'+lineInfo(n)+'</span></span>'+icon('arrow')+'</button>').join('')
-   $('#matches').textContent=matches.length?matches.length+' station'+(matches.length===1?'':'s')+' · Delhi, Noida & Gurugram':'No station found. Try a shorter name or sector number.'
+   const query=input.value.trim().toLowerCase()
+   const normalize=t=>t.toLowerCase().replace(/[^a-z0-9]/g,'')
+   const word=normalize(query)
+   const results=key==='guide'&&word?places.filter(p=>normalize(p.name).includes(word)):[]
+   if(results.length===1&&matches.length===1&&normalize(matches[0])!==word&&normalize(results[0].name).endsWith(word)&&word.length>=5){
+    matches=[]
+    list.innerHTML=''
+   }
+   if(results.length){
+     list.innerHTML+=results.map((p,i)=>'<button class="option" role="option" tabindex="-1" id="result-'+(matches.length+i)+'" data-act="place:'+p.id+'"><span>'+p.name+'<span class="lineInfo">'+p.station+' · '+locality(p.station)+'</span></span>'+icon('pin')+'</button>').join('')
+     matches=matches.concat(results)
+   }
+   $('#matches').textContent=results.length?matches.length+' results':matches.length?matches.length+' station'+(matches.length===1?'':'s')+' · Delhi NCR':'No station found. Try a shorter name or sector number.'
    list.scrollTop=0
    focusRow(0)
  }
@@ -96,9 +135,10 @@ function changeStation(key,name){
 }
 const closeBar=t=>'<div class="row between"><h3>'+t+'</h3>'+btn('✕','close','text','Close')+'</div>'
 function detail(id){
- const p=places[id]
- modal.innerHTML=closeBar(p.name)+`<img class="placePhoto" alt="${photos[p.id].alt}" src="${photos[p.id].src}"><div class="photoCredit">${credit(p.id)}</div><small>${p.type} · ${p.station}</small><p>${p.desc}</p>${gateGuide(p)}<div class="row wrap">${btn('Metro route','route:'+p.id,'primary')}<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.name+', Delhi')}">Open map ↗</a></div><p class="sub">Suggested station only. Check the final walk, hours and entry fees before leaving.</p><div class="row wrap">${['saved','visited'].map((k,i)=>btn(db[k].includes(id)?['Unsave','Remove stamp'][i]:['Save place','Mark visited'][i],k+':'+id)).join('')}</div>`
- if(!modal.open)modal.showModal()
+ const p=discover(s.station).find(x=>x.id===id)
+ modal.scrollTop=0
+ modal.innerHTML=closeBar(p.name)+photo(p,true)+`<small>${p.type} · ${p.station}</small><p>${p.desc}</p>${gateGuide(p)}<div class="row wrap">${btn('Metro route','route:'+p.id,'primary')}<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.name+', '+locality(p.station)+', India')}">Open map ↗</a></div><p class="sub">Suggested station only. Check the final walk, hours and entry fees before leaving.</p><div class="row wrap">${['saved','visited'].map((k,i)=>btn(db[k].includes(id)?['Unsave','Remove stamp'][i]:['Save place','Mark visited'][i],k+':'+id)).join('')}</div>`
+ if(!modal.open)modal.showModal();else $('dialog button')?.focus?.()
 }
 function trip(r){
  const restriction=[r.n,r.path[0]].includes('Shankar Vihar')?'<p>Shankar Vihar is in a restricted area. Confirm entry and exit permission before travelling.</p>':''
@@ -172,7 +212,7 @@ function routeTools(){
 }
 function metro(){
  const place=places[s.destinationId]
- const exit=place?.station===s.to?gateGuide(place):''
+ const exit=(place?.station===s.to||place?.alternate===s.to)?gateGuide({...place,station:s.to}):''
  const path=paths(s.from,s.mode!=='Fewest segments')[s.to]
  return intro('Plan a journey',demo)+pair('from','to')+'<div class="filters">'+['Fewest segments','Fewest changes'].map(t=>btn(t,'mode:'+t,s.mode===t?'active':'')).join('')+'</div><div class="panel">'+trip(path)+exit+routeTools()+btn('Explore '+s.to,'guide:'+s.to,'primary')+'</div>'+(path.stops?budget():'')+'<details class="panel"><summary>Explore the network by line</summary>'+Object.entries(lines).map(([l,seq])=>'<div class="leg" style="border-color:'+lineColor(l)+'"><b>'+l+'</b><br>'+[...new Set(seq.split('|'))].map(n=>btn(n,'to:'+n,'text').replace('class="text"','style="display:inline;padding:5px" class="text"')).join(' · ')+'</div>').join('')+'</details>'
 }
@@ -193,7 +233,7 @@ function her(){
 }
 function render(){
  const name=page()
- $('header').innerHTML=btn('<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#164b3d"/><path d="M8 29V11L20 24L32 11V29" stroke="#fff6de" fill="none" stroke-width="3"/><circle cx="20" cy="24" r="3.5" fill="#ff975d"/></svg>MetroMitra','nav:Discover','brand')+'<nav>'+tabs.map(t=>btn((t==='Her'?icon(t):'')+t,'nav:'+t,name===t?'active':'')).join('')+'</nav><div class="tag">'+icon('pin')+' Delhi NCR</div>'
+ $('header').innerHTML=btn('<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#164b3d"/><path d="M8 29V11L20 24L32 11V29" stroke="#fff6de" fill="none" stroke-width="3"/><circle cx="20" cy="24" r="3.5" fill="#ff975d"/></svg>MetroMitra','nav:Discover','brand')+'<button class="menu" aria-controls="navigation" aria-expanded="false" data-act="menu">Menu '+icon('down')+'</button><nav id="navigation">'+tabs.map(t=>btn((t==='Her'?icon(t):'')+t,'nav:'+t,name===t?'active':'')).join('')+'</nav><div class="tag">'+icon('pin')+' Delhi NCR</div>'
  $('main').innerHTML=name==='Discover'?home():'<section class="content narrow">'+[home,together,metro,day,passport,her][tabs.indexOf(name)]()+'</section>'
  if(name==='Metro'&&s.from!==s.to&&paths(s.from,s.mode==='Fewest changes')[s.to].stops)calculate()
 }
@@ -214,6 +254,11 @@ document.onclick=async e=>{
  const act=e.target.closest('button')?.dataset.act
  if(!act)return
  const [k,v]=act.split(':')
+ if(k==='menu'){
+  const button=$('.menu')
+  button.setAttribute('aria-expanded',button.getAttribute('aria-expanded')==='true'?'false':'true')
+  return
+ }
  if(k==='sendRoute')return sendRoute()
  if(k==='bookmark'){
   const i=db.routes.findIndex(matches)
@@ -222,6 +267,7 @@ document.onclick=async e=>{
  }
  if(k==='reopen'){restore(db.routes[+v]);render();return scrollTo(0,0)}
  if(k==='day'){s.reduced=v==='holiday';return render()}
+ if(k==='quick'){s.filter=v;s.range='All';render();return $('#guide').scrollIntoView()}
  if(k==='nav')return go(v)
  if(k==='choose')return picker(v)
  if(k==='chooseStation'){
@@ -235,6 +281,7 @@ document.onclick=async e=>{
    return
  }
  if(k==='close')return modal.close()
+ if(k==='more'){const y=window.scrollY;s.limit+=12;render();scrollTo(0,y);return}
  if(k==='place')return detail(+v)
  if(k==='saved'||k==='visited'){
  const list=db[k],idx=list.indexOf(+v)
@@ -244,7 +291,7 @@ document.onclick=async e=>{
  if(v){s.station=v;s.filter=k==='dates'?'Dates':'All';s.range='All'}
  if(page()!=='Discover')history.pushState(null,'','#Discover')
  modal.close();render();return $('#guide').scrollIntoView({behavior:'smooth'})
- }else if(k==='route'){s.destinationId=+v;s.from=s.station;s.to=places[s.destinationId].station;s.cost='';return go('Metro')}
+ }else if(k==='route'){s.destinationId=+v;s.from=s.station;s.to=discover(s.station).find(p=>p.id===s.destinationId).station;s.cost='';return go('Metro')}
  else if(k==='swap'){if(v==='from'){delete s.destinationId;s.cost=''};let y=v==='a'?'b':'to';[s[v],s[y]]=[s[y],s[v]];s.pick=''}
  else if(k==='copy'){try{await navigator.clipboard.writeText(v);e.target.textContent='Copied'}catch{prompt('Copy this number',v)}return}
  else if(k==='guard'){s.guardian=v;s.snapshot=s.from+' → '+s.to;s.expiry=Date.now()+3600000}

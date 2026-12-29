@@ -1,7 +1,7 @@
 # MetroMitra
 Run locally with python3 -m http.server 8080 --directory dist and visit http://localhost:8080. Run node test.mjs with Node 20+. No build or API keys.
 
-See [network sources and coverage](NETWORK.md) for the static Delhi NCR graph. Search supports aliases, initials and partial words. The planner minimises either segments or train changes. A segment is a rail stop or an explicit walking transfer. MeetPoint minimises twice the longer segment count plus the imbalance. Discovery sorts 13 Delhi destinations by segments, excluding final walks. Day planning uses a visit count. The gallery and cover use locally hosted photographs. See the photo credits in the footer for the source files and licences.
+See [network sources and coverage](NETWORK.md) for the static Delhi NCR graph. Search supports aliases, initials and partial words. The planner minimises either segments or train changes. A segment is a rail stop or an explicit walking transfer. MeetPoint minimises twice the longer segment count plus the imbalance. Discovery sorts 107 NCR destinations by segments, excluding final walks. Station and place search share the Discover picker. Google Maps opens an external search for each station and walking directions for each place. Day planning uses a visit count. The gallery and cover use locally hosted photographs. See the photo credits in the footer for the source files and licences.
 
 dist/app.mjs renders the site. Saved and visited place IDs stay in localStorage. Guardian is a timer only. Her contains real telephone links to Delhi and India support services. Test link values without placing calls.
 

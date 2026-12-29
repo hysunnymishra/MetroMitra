@@ -38,3 +38,117 @@ footer details{margin-top:12px}
 dialog .placePhoto{aspect-ratio:auto;object-fit:contain;max-height:42dvh;margin-bottom:6px}
 .photoCredit{font-size:13px;color:#526057;margin-bottom:17px}
 @media(max-width:650px){.credits ol{columns:1}.support .row,.supportLink{width:100%;justify-content:center}}
+
+/* Station guide */
+body{background:#faf7f2;color:#22231f}
+body:has(.hero) .preview{display:none}
+header{position:relative;z-index:2}
+body:has(.hero) header{position:absolute;inset:18px 0 auto;height:66px;background:#16171670;color:white;border:1px solid #ffffff45;border-radius:32px;padding:0 22px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+body:has(.hero) header button{color:white}
+body:has(.hero) header button:hover,body:has(.hero) nav .active{background:#ffffff25;border-color:transparent}
+nav button{border-radius:28px;padding:9px 12px;margin:0;font-size:14px}
+nav{gap:3px}
+.brand{font:700 23px Arial;letter-spacing:-1px;border-radius:22px}
+.brand svg{width:32px;height:32px}
+.hero{background:#141617;color:white;border:0;border-radius:0 0 30px 30px}
+.hero:before{inset:0 0 0 17%;height:auto;mask-image:linear-gradient(90deg,transparent,#000 57%);background:linear-gradient(90deg,#111214 0%,#13151799 28%,#15161820 86%),linear-gradient(0deg,#1d15156b,transparent 60%),url(photos/13.webp) center 56% / cover}
+.hero section{padding:142px 0 62px}
+.hero h1{font-size:clamp(54px,5.7vw,92px);line-height:.99;margin:18px 0}
+.hero i{color:#ffdeae}
+.hero .eyebrow{color:#ffe2b4}
+.hero p{margin:0 0 24px;color:#fffcf4;max-width:100%}
+.field{max-width:494px;border-radius:40px;background:#fffefa;color:#151715;gap:12px}
+.field button:first-of-type{color:#474540;font-weight:400;background:none;text-align:left;justify-content:start}
+.field .primary{padding:13px;border-radius:50%;background:#202522;border-color:transparent}
+.shortcuts,.local,.local div{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.shortcuts{margin-top:17px}
+.shortcuts button{border:1px solid #ffffff61;color:white;background:#ffffff15;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:25px;font-size:14px;padding:10px 16px}
+.shortcuts button:hover{background:#ffffff35}
+.shortcuts svg,.local svg{width:17px;height:17px}
+.heading h2{margin:10px 0 9px}
+.eyebrow,small{color:#954222}
+.tools button,.tools select,.expand{border-radius:28px;font-size:14px}
+.tools select{padding-right:8px}
+.expand{margin:30px auto}
+#guide{scroll-margin:16px}
+#guide h2{font:600 clamp(25px,2.6vw,39px)/1.12 Arial;letter-spacing:-.04em}
+#guide .filters{margin:24px 0 22px}
+.filters .active{background:#202521;border-color:#202521}
+.grid{gap:16px;grid-template-columns:repeat(4,minmax(0,1fr))}
+article{border-radius:20px;border:1px solid #e4dfd6;background:#fffdfa;overflow:hidden;box-shadow:0 5px 14px #3b2c1406}
+article:hover{border-color:#a5b4a9}
+.card{padding:0 16px 17px;overflow-wrap:anywhere}
+.card img{border-radius:0;width:calc(100% + 32px);margin-left:-16px;aspect-ratio:1.68}
+.card h3{font:600 20px/1.14 Arial;margin:6px 0;letter-spacing:-.03em}
+.card small{font-size:10px;letter-spacing:1px}
+.save{background:#fffdf5d9;backdrop-filter:blur(12px);width:40px;height:40px}
+.saved{background:#194d40;color:white}
+.local{margin:28px 0;padding:18px 22px;background:#eaece2;color:#173e35;justify-content:space-between;border-radius:18px}
+.local a{font-size:14px;padding:8px 12px;border-radius:18px;background:#ffffffab;text-decoration:none}
+.local a:hover{text-decoration:underline}
+.tile{display:grid;place-items:center;background:#f6e8d8;width:44px;height:44px;border-radius:15px;margin:16px 0 11px}
+.tile.Nature{background:#dceadb}
+.tile.Shopping{background:#e6e5f8}
+.tile.Sports,.tile.Art{background:#dfeaf1}
+.tile.Food{background:#f7e0da}
+.compact{background:linear-gradient(150deg,#f7f3eb,#fffdfa 67%)}
+dialog{border-radius:22px}
+dialog::backdrop{backdrop-filter:blur(6px);background:#0c151888}
+@media(max-width:1120px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.tag{display:none}}
+@media(max-width:900px){
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .heading{align-items:start;flex-direction:column;gap:14px}
+ header{height:auto;flex-wrap:wrap;padding:10px 0}
+ body:has(.hero) header{height:auto;padding:9px 15px;border-radius:23px;top:10px}
+ .brand{font-size:20px;padding:4px}
+ nav{width:100%;order:3;justify-content:space-between;gap:2px}
+ nav button{font-size:13px;padding:8px}
+ .tag{display:flex}
+ .hero section{padding:156px 0 40px}
+ .hero:before{inset:0;background-position:center,center,64% 50%}
+}
+@media(max-width:620px){
+ .hero{border-radius:0 0 22px 22px}
+
+ .hero section{padding:165px 0 32px}
+ .hero h1{font-size:clamp(35px,10vw,54px);margin:10px 0}
+ .hero p{font-size:14px;margin-bottom:17px}
+ .field{gap:7px}
+ .field .primary{padding:10px}
+ .shortcuts{gap:6px;margin-top:13px}
+ .shortcuts button{font-size:12px;padding:9px 11px;gap:5px}
+ .shortcuts svg{width:15px;height:15px}
+ .grid{gap:10px}
+ .card{padding:0 11px 13px}
+ .card img{width:calc(100% + 22px);margin-left:-11px;aspect-ratio:1.36}
+ .card small{font-size:9px;letter-spacing:.4px}
+ .card h3{font-size:17px}
+ .card .sub,.exitHint{font-size:12px}
+ .save{width:36px;height:36px}
+ .local{padding:16px}
+ .local div{gap:6px}
+ .local a{font-size:13px}
+ .tools{gap:6px}
+ .tools select,.tools button{padding:9px;font-size:13px}
+ #guide .filters{margin:17px 0}
+ .filters button{min-height:38px}
+ .brand{font-size:18px}
+ .tag{font-size:12px}
+ nav{display:grid;grid-template-columns:repeat(3,1fr);margin-top:6px;overflow:visible}
+ nav button{padding:6px 0}
+ .hero .eyebrow{font-size:10px}
+}
+@media(max-width:380px){.shortcuts button{padding:9px 8px}.shortcuts svg{display:none}.grid{grid-template-columns:1fr}.card img{aspect-ratio:2}.tag{padding:0;border:0;gap:3px}}
+.menu{display:none}
+@media(max-width:620px){
+ .menu{display:flex;gap:6px;border:1px solid #8886;border-radius:24px;font-size:14px;padding:7px 12px}
+ .menu[aria-expanded=false]+nav,.tag{display:none}
+ .menu[aria-expanded=true]+nav{padding-top:6px}
+ body:has(.hero) header{background:#13161999;border-radius:29px}
+ body:has(.hero) header:has(.menu[aria-expanded=true]){background:#171a1df5;border-radius:22px}
+ .hero section{padding:149px 0 27px}
+ .hero:before{mask-image:none;background:linear-gradient(0deg,#131415 0%,#121312c2 38%,#11131469 78%,#17171888),url(photos/6.webp) center 35% / cover}
+ #guide .filters{flex-wrap:nowrap;overflow:auto;scrollbar-width:thin;padding-bottom:4px}
+ #guide .filters button{white-space:nowrap}
+ .hero h1{letter-spacing:-.035em}
+}

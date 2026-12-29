@@ -33,7 +33,7 @@ for(const a of stations){
      r.legs.forEach((l,i)=>assert(edges.has(l.split(' · ')[0]+':'+r.path[i]+'|'+r.path[i+1])))
    }
  }
- assert.equal(discover(a,'All','Nearby').length+discover(a,'All','Farther').length,13)
+ assert.equal(discover(a,'All','Nearby').length+discover(a,'All','Farther').length,107)
  assert(discover(a,'Dates').every(x=>x.date))
  const day=itinerary(a,4,'All')
  assert.equal(new Set(day.map(x=>x.id)).size,4)
@@ -86,20 +86,20 @@ console.log('All station pairs, discovery, itinerary, MeetPoint and six render c
 
 const {exitFor,walkLink}=await import('./dist/exits.mjs')
 const {places}=await import('./dist/core.mjs')
-assert.equal(places.filter(exitFor).length,1)
+assert.equal(places.filter(exitFor).length,82)
 for(const place of places){
  const exit=exitFor(place)
  const params=new URL(walkLink(place)).searchParams
  assert.equal(params.get('travelmode'),'walking')
  assert(params.get('origin').startsWith(place.station+' Metro Station'))
- assert.equal(params.get('origin').includes(' Gate '),Boolean(exit))
+ assert.equal(params.get('origin').includes('Metro Station Gate '),Boolean(exit))
  assert.equal(exitFor({...place,station:'Other'}),null)
  if(exit)assert(exit.source.startsWith('https://'))
 }
 assert.equal(exitFor(places[4]).gate,7)
 assert.equal(exitFor(places[1]),null)
 await click('place:10')
-assert(el('dialog').innerHTML.includes('Exit gate unconfirmed'))
+assert(el('dialog').innerHTML.includes('Gate 2 · Lotus Temple'))
 await click('route:10')
 assert(el('main').innerHTML.includes('Kalkaji Mandir · Metro exit'))
 await click('swap:from')
@@ -160,7 +160,7 @@ const {coffeeLink,repository}=await import('./dist/support.mjs')
 const {readFileSync,readdirSync}=await import('node:fs')
 const pageHTML=readFileSync('dist/index.html','utf8')
 assert(pageHTML.includes('href="'+repository+'"'))
-assert.equal(photos.length,places.length+1)
+assert.equal(photos.length,14)
 assert.equal(readdirSync('dist/photos').length,photos.length)
 assert.equal(new Set(photos.map(p=>p.original)).size,photos.length)
 for(const [i,p] of photos.entries()){
@@ -187,3 +187,20 @@ assert.equal(aquaEstimate(paths('Pari Chowk')['Cyber City'].legs).partial,true)
 assert.equal(reducedDay(new Date('2026-12-26T18:30Z')),true)
 assert.equal(reducedDay(new Date('2026-12-26T18:29Z')),false)
 assert.equal(reducedDay(new Date('2026-01-26T08:00Z')),true)
+
+const {nearbyLink,locality}=await import('./dist/guide.mjs')
+for(const station of stations){
+ const q=new URL(nearbyLink(station,'Parks')).searchParams.get('query')
+ assert(q.includes(station)&&q.includes(locality(station)))
+}
+for(const p of places.slice(13)){
+ assert(stations.includes(p.station)&&p.source.startsWith('https://'))
+ await click('place:'+p.id)
+ assert(el('dialog').innerHTML.includes(p.name))
+ assert(!el('dialog').innerHTML.includes('photos/13.webp'))
+}
+assert.equal(discover('Noida Sector 76')[0].name,'Ved Van Park')
+assert.equal(discover('Noida Sector 101')[0].name,'Ved Van Park')
+assert.equal(exitFor(places.find(x=>x.name==='DLF CyberHub')).gate,1)
+assert.equal(exitFor(places.find(x=>x.name==='DLF Mall of India')).gate,2)
+assert.equal(exitFor(places.find(x=>x.name==='Red Fort')).gate,4)
