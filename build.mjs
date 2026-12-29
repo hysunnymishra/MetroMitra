@@ -2,7 +2,7 @@ import {readFileSync,writeFileSync} from 'node:fs'
 import {coffeeLink} from './dist/support.mjs'
 
 // Only a public profile link is written into the static page.
-const value=(process.env.BUY_ME_A_COFFEE_URL || '').trim()
+const value=(process.env.BUY_ME_A_COFFEE_URL ?? 'https://buymeacoffee.com/imsunnymishra').trim()
 const url=coffeeLink(value)
 if(value&&!url)throw Error('Use the complete public Buy Me a Coffee profile URL, without query parameters.')
 const file='dist/index.html'
