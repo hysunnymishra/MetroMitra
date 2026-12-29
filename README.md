@@ -1,35 +1,67 @@
 # MetroMitra
-Run locally with python3 -m http.server 8080 --directory dist and visit http://localhost:8080. Run node test.mjs with Node 20+. No build or API keys.
 
-See [network sources and coverage](NETWORK.md) for the static Delhi NCR graph. Search supports aliases, initials and partial words. The planner minimises either segments or train changes. A segment is a rail stop or an explicit walking transfer. MeetPoint minimises twice the longer segment count plus the imbalance. Discovery sorts 107 NCR destinations by segments, excluding final walks. Station and place search share the Discover picker. Google Maps opens an external search for each station and walking directions for each place. Day planning uses a visit count. The gallery and cover use locally hosted photographs. See the photo credits in the footer for the source files and licences.
+Plan a metro journey across Delhi NCR, choose a meeting point and explore places near a station. MetroMitra runs in the browser without an account, location permission or an API key.
 
-dist/app.mjs renders the site. Saved and visited place IDs stay in localStorage. Her contains real telephone links to Delhi and India support services. Test link values without placing calls.
+**[Open MetroMitra](https://imetromitra.netlify.app/)** · [Try a cross-network journey](https://imetromitra.netlify.app/#Metro?from=Pari+Chowk&to=Cyber+City&mode=Fewest+segments) · [Documentation](docs/README.md) · [Contribute](CONTRIBUTING.md)
 
-Next steps are licensed GTFS ingestion, verified operator fare lookup, and a shared API for web and mobile. No production transport feeds are bundled.
+[![MetroMitra Discover page with station and place search over a Delhi Airport Express photograph](docs/images/discover.jpg)](https://imetromitra.netlify.app/)
 
-## Preview deployment
+*Cover photo by [Delhi Metro Rail Corporation, 2020](https://commons.wikimedia.org/wiki/File:Delhi_Metro_Airport_Express.jpg), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Cropped and darkened for the interface.*
 
-This repository contains the browser prototype. Run npm start with Python 3 and Node 20+ installed. No package installation is needed. npm run build tests the checked-in static assets. Netlify should import main using netlify.toml and publish dist. No environment variables are required for preview.
+## Start with a journey
 
-## Optional Supabase foundation
+Try **Pari Chowk → Cyber City**. Compare the two route preferences, look for the walking transfer between Noida Sectors 51 and 52, then open the destination guide. This example crosses multiple operators and shows why a partial fare needs a separate label.
 
-supabase/migrations contains a draft migration for saved places and visit stamps. It is not automatically applied. Before enabling sync, assign permanent place keys independent of array order, test two separate signed-in users plus anonymous access on a disposable project, and add an explicit sign-in and sync flow. Guest data currently stays in local storage. No Supabase credentials are required or included.
+| Section | What you can do |
+| --- | --- |
+| Discover | Search stations and places, compare local listings and open walking directions. |
+| Together | Compare meeting stations by the number of segments each person travels. |
+| Metro | Choose fewer segments or fewer train changes, share a route and budget for a group. |
+| Plan My Day | Build a station itinerary or a shortlist of nearby places. |
+| Passport | Save routes and places, and mark visits in this browser. |
+| Her | Copy an assistance number or open a supported calling app. |
 
-## Launch checklist
+## Coverage and limits
 
-1. In [Netlify](https://app.netlify.com/) open the existing MetroMitra project if already connected. Otherwise select **Add new project → Import an existing project → GitHub → hysunnymishra/MetroMitra**. Grant access only to this repository if prompted.
-2. Choose the Free plan. Use branch `main`, leave the base directory empty, use `npm run build` and publish `dist`. The repository supplies these build settings in netlify.toml. No Supabase keys are needed.
-3. Choose an available free site name. Deploy and wait for the production deployment to show Published. Open its HTTPS address on a phone and a laptop while signed out.
-4. Test Pari Chowk to Cyber City, check the Sector 51–52 walking transfer, search HUDA, check photo credits, save a place and reload. Test the GitHub link and inspect the Her links without placing calls. Share the address as a public beta only after those checks. There is no live service feed. Automatic fare estimates cover only the Aqua portion using the [NMRC table](https://www.nmrcnoida.com/Passenger-Information/Metro-Rail/Fare-Table) checked 29 December 2026. All other fares require manual input. Saved routes stay in this browser. Sharing includes only stations and route preference.
-5. The footer links to [Sunny Kumar Mishra on Buy Me a Coffee](https://buymeacoffee.com/imsunnymishra) by default. No Netlify variable is required. To change the link, set `BUY_ME_A_COFFEE_URL` to a public Buy Me a Coffee profile URL and redeploy. An explicitly empty value hides the button. Never enter payment credentials here.
-6. Monitor free credit use in Netlify. See [Netlify import instructions](https://docs.netlify.com/manage/projects/add-new-project/) and [environment variables](https://docs.netlify.com/build/environment-variables/get-started/).
+The December 2026 snapshot includes **274 station choices**, **107 curated places** and **4,390 mapped listings**. The curated guide and directory overlap. Adding the two counts would overstate the number of distinct places.
 
-## Photography
+- **Routes** use a static graph of Delhi Metro, Rapid Metro Gurugram and the Noida–Greater Noida Aqua Line. Check current operations with the operator.
+- **Fares** are estimated automatically for the Aqua Line portion only. Enter other operators’ fares to complete the total.
+- **Nearby** uses rail segments in station picks and straight-line distance in the local directory. A suggested gate can be closed or require a longer walk.
 
-Each photograph is hosted locally. The catalogue in dist/photos.mjs records its Commons file page, photographer, year and licence. Compressed copies retain their respective licences. Photo previews may be cropped to fit. These are historical views, not live conditions or endorsements. New places must include a matching, documented photograph or an honest no-photo state. Do not substitute generated images.
+Read the [rider guide](docs/rider-guide.md) for examples and the [network review](docs/network.md) for station counts and sources.
 
-## Station directory
+## Run locally
 
-The local directory shows up to 6 km by approximate straight-line distance from each selected station. It is independent of the curated station picks. Venue order is geographic and does not imply quality, availability, opening hours or safety. Map coverage varies. Place details include a map, directions and a link for further research. Where the nearest mapped station differs, the user can switch to it. Saved venues use stable OpenStreetMap object IDs. No personal location or account is required.
+Use Node.js 22 with npm and Python 3. The project has no npm package dependencies. Run these commands in a terminal.
 
-The open database in [directory.mjs](dist/directory.mjs) is © OpenStreetMap contributors, licensed under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). December 2026 extracts from [BBBike New Delhi](https://download.bbbike.org/osm/bbbike/NewDelhi/) and [Geofabrik Northern and Central India](https://download.geofabrik.de/asia/india.html). Named venues use node positions or approximate way centres. Coordinates are for discovery only. The directory combines community tags, filters for obvious non-public and generic listings, and simple duplicate checks. Locations may still be misclassified or duplicated. Keep attribution visible on any reuse.
+```sh
+git clone https://github.com/hysunnymishra/MetroMitra.git
+cd MetroMitra
+npm start
+```
+
+Open [localhost:8080](http://127.0.0.1:8080/). The server binds to the loopback interface. Use another terminal in the repository root for checks.
+
+| Command | Result |
+| --- | --- |
+| `npm test` | Checks routes, data, interface behavior, assets and documentation. |
+| `npm run build` | Runs the tests and writes the public support link into the tracked HTML. |
+| `npm run test:docs` | Checks local Markdown links, the README counts and the preview asset. |
+
+## Repository map
+
+| Path | Responsibility |
+| --- | --- |
+| [dist/](dist/) | Browser source, published datasets, styles and photographs. These files are tracked. |
+| [scripts/](scripts/) | Build-time configuration of the support link. |
+| [tests/](tests/README.md) | Automated checks and manual browser test cases. |
+| [docs/](docs/README.md) | Rider guide, internals, data maintenance, privacy and release instructions. |
+| [supabase/](supabase/README.md) | Inactive SQL draft kept for reference. The website runs independently. |
+| [netlify.toml](netlify.toml) | Build command, publish directory and response headers. |
+
+## Data and credits
+
+The local directory includes © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). [Download the directory](dist/directory.mjs). Photographs carry individual credits and licences in the [photo catalogue](dist/photos.mjs). See [data maintenance](docs/data.md) for provenance and update procedures.
+
+[Report a problem](https://github.com/hysunnymishra/MetroMitra/issues) · [Buy Sunny a Coffee](https://www.buymeacoffee.com/imsunnymishra)

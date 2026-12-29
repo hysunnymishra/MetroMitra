@@ -1,5 +1,5 @@
 import {readFileSync,writeFileSync} from 'node:fs'
-import {coffeeLink} from './dist/support.mjs'
+import {coffeeLink} from '../dist/support.mjs'
 
 // Only a public profile link is written into the static page.
 const value=(process.env.BUY_ME_A_COFFEE_URL ?? 'https://www.buymeacoffee.com/imsunnymishra').trim()

@@ -3,8 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "test": "node test.mjs",
-    "build": "npm test && node build.mjs",
-    "start": "python3 -m http.server 8080 --bind 127.0.0.1 --directory dist"
+    "test": "node tests/planner.mjs && node tests/docs.mjs",
+    "build": "npm test && node scripts/build.mjs",
+    "start": "python3 -m http.server 8080 --bind 127.0.0.1 --directory dist",
+    "test:docs": "node tests/docs.mjs"
   }
 }

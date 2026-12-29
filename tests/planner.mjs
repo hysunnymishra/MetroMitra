@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
-import {stations,paths,discover,meet,itinerary,isWalk} from './dist/core.mjs'
-import {corridors,walks,stationLines} from './dist/network.mjs'
-import {searchStations} from './dist/search.mjs'
+import {stations,paths,discover,meet,itinerary,isWalk} from '../dist/core.mjs'
+import {corridors,walks,stationLines} from '../dist/network.mjs'
+import {searchStations} from '../dist/search.mjs'
 
 assert.equal(stations.length,274)
 const counts=Object.values(stationLines).flat().reduce((map,key)=>{
@@ -70,7 +70,7 @@ globalThis.window=globalThis
 globalThis.scrollTo=()=>{}
 globalThis.setInterval=()=>{}
 globalThis.localStorage={getItem:()=>null,setItem:()=>{}}
-await import('./dist/app.mjs')
+await import('../dist/app.mjs')
 const click=act=>document.onclick({target:{closest:()=>({dataset:{act}})}})
 for(const [name,expect] of Object.entries({Together:'Meet in the middle',Metro:'Plan a journey','Plan My Day':'Plan my day',Passport:'Travel stamps',Her:'tel:112',Discover:'Explore from Jor Bagh'})){
  location.hash='#'+encodeURIComponent(name);onhashchange()
@@ -84,8 +84,8 @@ await click('place:0')
 assert(el('dialog').innerHTML.includes('Lodhi Garden'))
 console.log('All station pairs, discovery, itinerary, MeetPoint and six render checks passed')
 
-const {exitFor,walkLink}=await import('./dist/exits.mjs')
-const {places}=await import('./dist/core.mjs')
+const {exitFor,walkLink}=await import('../dist/exits.mjs')
+const {places}=await import('../dist/core.mjs')
 assert.equal(places.filter(exitFor).length,88)
 for(const place of places){
  const exit=exitFor(place)
@@ -155,8 +155,8 @@ for(const [tab,key,q,expected] of [
 }
 console.log('Eight station selectors passed filter, empty-state, arrow and Enter tests')
 
-const {photos,credit}=await import('./dist/photos.mjs')
-const {coffeeLink,repository}=await import('./dist/support.mjs')
+const {photos,credit}=await import('../dist/photos.mjs')
+const {coffeeLink,repository}=await import('../dist/support.mjs')
 const {readFileSync,readdirSync}=await import('node:fs')
 const pageHTML=readFileSync('dist/index.html','utf8')
 assert(pageHTML.includes('href="'+repository+'"'))
@@ -176,7 +176,7 @@ assert.equal(readFileSync('dist/coffee-yellow.png').toString('ascii',1,4),'PNG')
 for(const bad of ['', 'https://buymeacoffee.com/', 'https://notbuymeacoffee.com/user','https://buymeacoffee.com/user?ref=test','javascript:alert(1)'])assert.equal(coffeeLink(bad),'')
 console.log('Photo files, credits, GitHub destination and optional coffee link passed')
 
-const {aquaEstimate,reducedDay}=await import('./dist/fares.mjs')
+const {aquaEstimate,reducedDay}=await import('../dist/fares.mjs')
 for(const [i,normal] of [10,15,20,20,20,20,30,30,30,40,40,40,40,40,40,40,50,50,50,50].entries()){
  const legs=Array(i+1).fill('Aqua')
  assert.equal(aquaEstimate(legs).price,normal)
@@ -188,7 +188,7 @@ assert.equal(reducedDay(new Date('2026-12-26T18:30Z')),true)
 assert.equal(reducedDay(new Date('2026-12-26T18:29Z')),false)
 assert.equal(reducedDay(new Date('2026-01-26T08:00Z')),true)
 
-const {nearbyLink,locality}=await import('./dist/guide.mjs')
+const {nearbyLink,locality}=await import('../dist/guide.mjs')
 for(const station of stations){
  const q=new URL(nearbyLink(station,'Parks')).searchParams.get('query')
  assert(q.includes(station)&&q.includes(locality(station)))
@@ -205,8 +205,8 @@ assert.equal(exitFor(places.find(x=>x.name==='DLF CyberHub')).gate,1)
 assert.equal(exitFor(places.find(x=>x.name==='DLF Mall of India')).gate,2)
 assert.equal(exitFor(places.find(x=>x.name==='Red Fort')).gate,4)
 
-const {around,nearest,points,localDirections,mappedExit}=await import('./dist/local.mjs')
-const {centres}=await import('./dist/directory.mjs')
+const {around,nearest,points,localDirections,mappedExit}=await import('../dist/local.mjs')
+const {centres}=await import('../dist/directory.mjs')
 assert.equal(points.size,4390)
 assert.equal(Object.keys(centres).length,stations.length)
 for(const station of stations){
