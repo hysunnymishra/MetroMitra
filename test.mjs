@@ -22,7 +22,7 @@ assert.equal(meet('Jor Bagh','Jor Bagh')[0].n,'Jor Bagh')
 assert.equal(meet('Jor Bagh','Rajiv Chowk')[0].n,meet('Rajiv Chowk','Jor Bagh')[0].n)
 const els={},el=q=>els[q]??={close(){},showModal(){},scrollIntoView(){},validity:{valid:true}}
 globalThis.document={querySelector:el}
-globalThis.location={hash:''}
+globalThis.location={value:'',get hash(){return this.value},set hash(v){this.value='#'+encodeURIComponent(decodeURIComponent(v.replace(/^#/,'')))}}
 globalThis.window=globalThis
 globalThis.scrollTo=()=>{}
 globalThis.setInterval=()=>{}
@@ -40,3 +40,30 @@ assert(el('main').innerHTML.includes('Around Rajiv Chowk'))
 await click('place:0')
 assert(el('dialog').innerHTML.includes('Lodhi Garden'))
 console.log('All station pairs, discovery, itinerary, MeetPoint and six render checks passed')
+
+const {exitFor,walkLink}=await import('./dist/exits.mjs')
+const {places}=await import('./dist/core.mjs')
+assert.equal(places.filter(exitFor).length,9)
+for(const place of places){
+ const exit=exitFor(place)
+ const params=new URL(walkLink(place)).searchParams
+ assert.equal(params.get('travelmode'),'walking')
+ assert(params.get('origin').startsWith(place.station+' Metro Station'))
+ assert.equal(params.get('origin').includes(' Gate '),Boolean(exit))
+ assert.equal(exitFor({...place,station:'Other'}),null)
+ if(exit)assert(exit.source.startsWith('https://'))
+}
+assert.equal(exitFor(places[0]).gate,1)
+assert.equal(exitFor(places[1]),null)
+await click('place:10')
+assert(el('dialog').innerHTML.includes('Gate 2 · Lotus Temple'))
+await click('route:10')
+assert(el('main').innerHTML.includes('Kalkaji Mandir · Metro exit'))
+await click('swap:from')
+assert(!el('main').innerHTML.includes('Lotus Temple side'))
+await click('route:0')
+document.onchange({target:{dataset:{key:'to'},value:'Khan Market'}})
+assert(!el('main').innerHTML.includes('Lodhi Colony side'))
+location.hash='#Plan%20My%20Day';onhashchange()
+assert(el('main').innerHTML.includes('Walking directions'))
+console.log('Station and place exit matches, walking links and route reset checks passed')

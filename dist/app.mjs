@@ -1,3 +1,4 @@
+import {exitFor,walkLink} from './exits.mjs'
 import {lines,stations,paths,meet,places,discover,itinerary} from './core.mjs'
 const $=q=>document.querySelector(q),modal=$('dialog')
 const icons={pin:'M20 10Q20 15 12 22Q4 15 4 10A8 8 0 1 1 20 10M15 10A3 3 0 1 1 9 10A3 3 0 1 1 15 10',arrow:'M3 12H21M14 5L21 12L14 19',down:'M6 9L12 15L18 9',save:'M6 3H18V21L12 17L6 21Z',Dates:'M12 21L3 12C-3 3 8 0 12 7C16 0 27 3 21 12Z',Nature:'M3 21L15 10M6 18C-2 5 14 7 21 3Q21 23 6 18',Food:'M3 5H17V13Q17 18 12 18H8Q3 18 3 13ZM17 6Q25 6 20 12H17M3 21H19',Heritage:'M2 8L12 2L22 8ZM5 11V18M12 11V18M19 11V18M2 21H22',Art:'M3 3H21V21H3ZM3 18L10 10L21 21M17 7H16',All:'M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM14 14H21V21H14Z',Her:'M12 2L21 6V11Q21 18 12 22Q3 18 3 11V6ZM8 12L11 15L16 9',train:'M5 18V6Q5 3 9 3H15Q19 3 19 6V18ZM5 12H19M8 18L5 22M16 18L19 22M9 15H8M16 15H15',swap:'M3 8H21L16 3M21 16H3L8 21'}
@@ -13,8 +14,21 @@ function notice(t){$('aside').textContent=t;clearTimeout(timer);timer=setTimeout
 const page=()=>tabs.find(x=>encodeURIComponent(x)===location.hash.slice(1))||tabs[0]
 function go(name){modal.close();location.hash=name;render();scrollTo(0,0)}
 const intro=(title,line)=>'<div class="eyebrow">Delhi / '+page()+'</div><h1>'+title+'</h1><p>'+line+'</p>'
+function gateHint(p){
+ const exit=exitFor(p)
+ return exit?'<span class="exitHint">Suggested exit · Gate '+exit.gate+'</span>':'<span class="exitHint unknown">Exit gate unconfirmed</span>'
+}
+function gateGuide(p){
+ const exit=exitFor(p)
+ const heading=exit?'Gate '+exit.gate+' · '+exit.side:'Exit gate unconfirmed'
+ const note=exit?'Community suggestion. Check station signs for closures.':'Guides disagree. Check station signs or ask staff before exiting.'
+ const source=exit?'<a href="'+exit.source+'" target="_blank" rel="noopener">Source · '+exit.reviewed+' ↗</a>':''
+ return `<div class="exitGuide"><small>${p.station} · Metro exit</small>
+ <strong>${heading}</strong><div>To ${p.name}</div><p>${note}</p>
+ <div class="row wrap between"><a href="${walkLink(p)}" target="_blank" rel="noopener">Walking directions ↗</a>${source}</div></div>`
+}
 function cards(list){return '<div class="grid">'+list.map(p=>`<article>
-${btn('<img alt="" src="'+p.id+'.webp"><small>'+p.type+'</small><h3>'+p.name+'</h3><div class="sub">'+icon('train')+' '+p.station+(p.route?' · '+(p.route.legs.length?p.route.legs.length+' stops':'Same station'):'')+'</div>','place:'+p.id,'card')}
+${btn('<img alt="" src="'+p.id+'.webp"><small>'+p.type+'</small><h3>'+p.name+'</h3><div class="sub">'+icon('train')+' '+p.station+(p.route?' · '+(p.route.legs.length?p.route.legs.length+' stops':'Same station'):'')+'</div>'+gateHint(p),'place:'+p.id,'card')}
 ${btn(icon('save'),'saved:'+p.id,'save '+(db.saved.includes(p.id)?'saved':''),(db.saved.includes(p.id)?'Unsave ':'Save ')+p.name)}</article>`).join('')+'</div>'+(list.length?'':'<p>No matches here. Try another station or category.</p>')}
 function home(){
  let range=['All distances','Nearby','Farther'],list=discover(s.station,s.filter,s.range)
@@ -32,7 +46,7 @@ function picker(){
 const closeBar=t=>'<div class="row between"><h3>'+t+'</h3>'+btn('✕','close','text','Close')+'</div>'
 function detail(id){
  const p=places[id]
- modal.innerHTML=closeBar(p.name)+`<img alt="" src="${p.id}.webp"><small>${p.type} · ${p.station}</small><p>${p.desc}</p><div class="row wrap">${btn('Metro route','route:'+p.station,'primary')}<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.name+', Delhi')}">Open map ↗</a></div><p class="sub">Suggested station only. Check the final walk, hours and entry fees before leaving. Image is illustrative.</p><div class="row wrap">${['saved','visited'].map((k,i)=>btn(db[k].includes(id)?['Unsave','Remove stamp'][i]:['Save place','Mark visited'][i],k+':'+id)).join('')}</div>`
+ modal.innerHTML=closeBar(p.name)+`<img alt="" src="${p.id}.webp"><small>${p.type} · ${p.station}</small><p>${p.desc}</p>${gateGuide(p)}<div class="row wrap">${btn('Metro route','route:'+p.id,'primary')}<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.name+', Delhi')}">Open map ↗</a></div><p class="sub">Suggested station only. Check the final walk, hours and entry fees before leaving. Image is illustrative.</p><div class="row wrap">${['saved','visited'].map((k,i)=>btn(db[k].includes(id)?['Unsave','Remove stamp'][i]:['Save place','Mark visited'][i],k+':'+id)).join('')}</div>`
  if(!modal.open)modal.showModal()
 }
 const colors={Yellow:'#dfaa05',Violet:'#854da3',Blue:'#2676b9',Pink:'#cc6a90',Magenta:'#bd3382'}
@@ -52,8 +66,10 @@ function calculate(){
  $('#total').textContent=!s.cost?'Fare unavailable':price<0||!Number.isInteger(n)||n<1||n>100||!$('#cost').validity.valid?'Check fare and number of travellers':'₹'+(total*n).toFixed(2)+' total · ₹'+total.toFixed(2)+' each'
 }
 function metro(){
+ const place=places[s.destinationId]
+ const exit=place?.station===s.to?gateGuide(place):''
  const path=paths(s.from,s.mode!=='Fastest')[s.to]
- return intro('Plan a journey',demo)+pair('from','to')+'<div class="filters">'+['Fastest','Fewest changes'].map(t=>btn(t,'mode:'+t,s.mode===t?'active':'')).join('')+'</div><div class="panel">'+trip(path)+btn('Explore '+s.to,'guide:'+s.to,'primary')+'</div>'+budget()+'<details class="panel"><summary>Explore the demo network</summary>'+Object.entries(lines).map(([l,seq])=>'<div class="leg" style="border-color:'+colors[l]+'"><b>'+l+'</b><br>'+seq.split('|').map(n=>btn(n,'to:'+n,'text').replace('class="text"','style="display:inline;padding:5px" class="text"')).join(' · ')+'</div>').join('')+'</details>'
+ return intro('Plan a journey',demo)+pair('from','to')+'<div class="filters">'+['Fastest','Fewest changes'].map(t=>btn(t,'mode:'+t,s.mode===t?'active':'')).join('')+'</div><div class="panel">'+trip(path)+exit+btn('Explore '+s.to,'guide:'+s.to,'primary')+'</div>'+budget()+'<details class="panel"><summary>Explore the demo network</summary>'+Object.entries(lines).map(([l,seq])=>'<div class="leg" style="border-color:'+colors[l]+'"><b>'+l+'</b><br>'+seq.split('|').map(n=>btn(n,'to:'+n,'text').replace('class="text"','style="display:inline;padding:5px" class="text"')).join(' · ')+'</div>').join('')+'</details>'
 }
 function together(){
  const choices=meet(s.a,s.b).slice(0,4),best=choices.find(x=>x.n===s.pick)||choices[0]
@@ -62,7 +78,7 @@ function together(){
 function split(){return '<div class="panel"><h3>Split a shared expense</h3><div class="row wrap"><label>Total ₹<input type="number" id="expense" min="0" step=".01" placeholder="Enter amount"></label><label>People<input type="number" min="2" max="100" value="2" id="people"></label></div><h3 id="share"></h3></div>'}
 function day(){
  const items=itinerary(s.station,+s.hours,s.interest)
- return intro('Plan my day','Each visit gets an hour including local travel. Metro estimates are illustrative. Allow extra time for your return.')+'<div class="row wrap"><label>Start'+select('station',stations,s.station,'Start')+'</label><label>Hours'+select('hours',['2','3','4','5','6','8'],s.hours,'Hours')+'</label><label>Interest'+select('interest',types,s.interest,'Interest')+'</label></div>'+items.map((p,i)=>'<div class="panel"><small>Stop 0'+(i+1)+' · '+p.station+'</small><h2>'+p.name+'</h2>'+trip(p.route)+btn('View place','place:'+p.id)+'</div>').join('')+(items.length?'':'<p>Increase your time or try another interest.</p>')
+ return intro('Plan my day','Each visit gets an hour including local travel. Metro estimates are illustrative. Allow extra time for your return.')+'<div class="row wrap"><label>Start'+select('station',stations,s.station,'Start')+'</label><label>Hours'+select('hours',['2','3','4','5','6','8'],s.hours,'Hours')+'</label><label>Interest'+select('interest',types,s.interest,'Interest')+'</label></div>'+items.map((p,i)=>'<div class="panel"><small>Stop 0'+(i+1)+' · '+p.station+'</small><h2>'+p.name+'</h2>'+trip(p.route)+gateGuide(p)+btn('View place','place:'+p.id)+'</div>').join('')+(items.length?'':'<p>Increase your time or try another interest.</p>')
 }
 function passport(){
  return intro('My passport','Your collection stays in this browser.')+'<h2>Travel stamps · '+db.visited.length+'</h2>'+(db.visited.map(i=>btn(places[i].name,'place:'+i,'stamp')).join(' ')||'<p>Open a place and mark it visited to collect your first stamp.</p>')+'<h2>Saved places</h2>'+(db.saved.length?cards(db.saved.map(i=>places[i])):btn('Explore Delhi','nav:Discover','primary'))
@@ -92,17 +108,18 @@ document.onclick=async e=>{
  if(v){s.station=v;s.filter=k==='dates'?'Dates':'All';s.range='All'}
  if(page()!=='Discover')history.pushState(null,'','#Discover')
  modal.close();render();return $('#guide').scrollIntoView({behavior:'smooth'})
- }else if(k==='route'){s.from=s.station;s.to=v;s.cost='';return go('Metro')}
- else if(k==='swap'){let y=v==='a'?'b':'to';[s[v],s[y]]=[s[y],s[v]];s.pick=''}
+ }else if(k==='route'){s.destinationId=+v;s.from=s.station;s.to=places[s.destinationId].station;s.cost='';return go('Metro')}
+ else if(k==='swap'){if(v==='from')delete s.destinationId;let y=v==='a'?'b':'to';[s[v],s[y]]=[s[y],s[v]];s.pick=''}
  else if(k==='copy'){try{await navigator.clipboard.writeText(v);e.target.textContent='Copied'}catch{prompt('Copy this number',v)}return}
  else if(k==='guard'){s.guardian=v;s.snapshot=s.from+' → '+s.to;s.expiry=Date.now()+3600000}
- else {s[k]=v;if(k==='to'){s.cost='';scrollTo(0,0)}}
+ else {s[k]=v;if(k==='to'){delete s.destinationId;s.cost='';scrollTo(0,0)}}
  render()
 }
 document.onchange=e=>{
  const k=e.target.dataset.key;if(!k)return
  s[k]=e.target.value==='All distances'?'All':e.target.value
  if(['a','b'].includes(k))s.pick=''
+ if(k==='to')delete s.destinationId
  if(['from','to'].includes(k))s.cost=''
  render()
 }
