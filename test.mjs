@@ -86,7 +86,7 @@ console.log('All station pairs, discovery, itinerary, MeetPoint and six render c
 
 const {exitFor,walkLink}=await import('./dist/exits.mjs')
 const {places}=await import('./dist/core.mjs')
-assert.equal(places.filter(exitFor).length,82)
+assert.equal(places.filter(exitFor).length,88)
 for(const place of places){
  const exit=exitFor(place)
  const params=new URL(walkLink(place)).searchParams
@@ -97,7 +97,7 @@ for(const place of places){
  if(exit)assert(exit.source.startsWith('https://'))
 }
 assert.equal(exitFor(places[4]).gate,7)
-assert.equal(exitFor(places[1]),null)
+assert.equal(exitFor(places[1]).gate,2)
 await click('place:10')
 assert(el('dialog').innerHTML.includes('Gate 2 · Lotus Temple'))
 await click('route:10')
@@ -127,7 +127,7 @@ for(const [tab,key,q,expected] of [
  ['Discover','','sec 52','Noida Sector 52'],['Metro','from','pari','Pari Chowk'],
  ['Metro','to','cyber','Cyber City'],['Together','a','huda','Millennium City Centre Gurugram'],
  ['Together','b','rajiv ch','Rajiv Chowk'],['Plan My Day','station','mg','M.G. Road'],
- ['Her','from','Noida 137','Noida Sector 137'],['Her','to','sec55','Sector 55-56']
+ ['Metro','from','Noida 137','Noida Sector 137'],['Metro','to','sec55','Sector 55-56']
 ]){
  location.hash=tab;onhashchange()
  const action=key?'choose:'+key:'choose'
@@ -148,7 +148,7 @@ for(const [tab,key,q,expected] of [
  assert.equal(options.children[0].action,'chooseStation:'+expected)
  press('Enter')
  assert(el('main').innerHTML.includes(expected))
- if(tab==='Metro'&&key==='to'){
+ if(expected==='Cyber City'){
    assert(el('main').innerHTML.includes('Noida skywalk'))
    assert(el('main').innerHTML.includes('Sikanderpur'))
  }
@@ -160,7 +160,7 @@ const {coffeeLink,repository}=await import('./dist/support.mjs')
 const {readFileSync,readdirSync}=await import('node:fs')
 const pageHTML=readFileSync('dist/index.html','utf8')
 assert(pageHTML.includes('href="'+repository+'"'))
-assert.equal(photos.length,14)
+assert.equal(photos.length,41)
 assert.equal(readdirSync('dist/photos').length,photos.length)
 assert.equal(new Set(photos.map(p=>p.original)).size,photos.length)
 for(const [i,p] of photos.entries()){
@@ -204,3 +204,38 @@ assert.equal(discover('Noida Sector 101')[0].name,'Ved Van Park')
 assert.equal(exitFor(places.find(x=>x.name==='DLF CyberHub')).gate,1)
 assert.equal(exitFor(places.find(x=>x.name==='DLF Mall of India')).gate,2)
 assert.equal(exitFor(places.find(x=>x.name==='Red Fort')).gate,4)
+
+const {around,nearest,points,localDirections,mappedExit}=await import('./dist/local.mjs')
+const {centres}=await import('./dist/directory.mjs')
+assert.equal(points.size,4390)
+assert.equal(Object.keys(centres).length,stations.length)
+for(const station of stations){
+ const rows=around(station)
+ assert(rows.length>0,station)
+ for(const [i,p] of rows.entries()){
+  assert(p.metres<=6000&&(!i||p.metres>=rows[i-1].metres))
+  assert(!/[<>"]/.test(p.name))
+  const exit=mappedExit(p)
+  if(exit)assert(exit.estimated&&exit.origin&&exit.source.startsWith('https://www.openstreetmap.org/'))
+ }
+}
+const sample=around('Jor Bagh').find(p=>p.type==='Restaurants')
+assert(nearest(sample.id).metres<=sample.metres)
+assert.equal(new URL(localDirections(sample)).searchParams.get('destination'),sample.lat+','+sample.lon)
+location.hash='Her';onhashchange()
+for(const number of ['112','1091','155370','155655'])assert(el('main').innerHTML.includes('tel:'+number))
+assert(!el('main').innerHTML.includes('choose:from'))
+console.log('Directory, distance order, map links and phone links checked')
+assert.equal(photos.find(p=>p.alt==='Jantar Mantar').author,'AKS.9955')
+location.hash='Discover';onhashchange()
+await click('station:Noida Sector 18')
+await click('tab:near')
+await click('kind:Restaurants')
+assert(el('main').innerHTML.includes('Restaurants'))
+const dinner=around('Noida Sector 18').find(p=>p.type==='Restaurants')
+await click('place:'+dinner.id)
+assert(el('dialog').innerHTML.includes(dinner.name))
+assert(el('dialog').innerHTML.includes('Check exit on Google'))
+await click('saved:'+dinner.id)
+location.hash='Passport';onhashchange()
+assert(el('main').innerHTML.includes(dinner.name))
