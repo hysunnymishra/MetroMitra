@@ -156,6 +156,12 @@ function render(){
  $('main').innerHTML=name==='Discover'?home():'<section class="content narrow">'+[home,together,metro,day,passport,her][tabs.indexOf(name)]()+'</section>'
  if(name==='Metro')calculate()
 }
+const coffeeImage=$('.coffee img')
+if(coffeeImage?.getAttribute?.('src')?.startsWith('https://')){
+  const fallback=()=>{coffeeImage.src='coffee-yellow.png'}
+  if(coffeeImage.complete && !coffeeImage.naturalWidth)fallback()
+  else coffeeImage.addEventListener('error',fallback,{once:true})
+}
 const gallery=$('#photoList')
 gallery.innerHTML=photos.map((p,i)=>'<li>'+p.alt+'<br>'+credit(i)+'</li>').join('')
 document.onclick=async e=>{

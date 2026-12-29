@@ -170,6 +170,8 @@ for(const [i,p] of photos.entries()){
   assert(p.license.startsWith('https://creativecommons.org/licenses/'))
   assert(credit(i).includes(p.original)&&credit(i).includes(p.license))
 }
-assert.equal(coffeeLink('https://www.buymeacoffee.com/example/'),'https://buymeacoffee.com/example')
+assert.equal(coffeeLink('https://www.buymeacoffee.com/example/'),'https://www.buymeacoffee.com/example')
+assert.equal(coffeeLink('https://buymeacoffee.com/example'),'https://buymeacoffee.com/example')
+assert.equal(readFileSync('dist/coffee-yellow.png').toString('ascii',1,4),'PNG')
 for(const bad of ['', 'https://buymeacoffee.com/', 'https://notbuymeacoffee.com/user','https://buymeacoffee.com/user?ref=test','javascript:alert(1)'])assert.equal(coffeeLink(bad),'')
 console.log('Photo files, credits, GitHub destination and optional coffee link passed')
