@@ -1,3 +1,4 @@
+import {aquaEstimate,reducedDay,fareSource} from './fares.mjs'
 import {photos,credit} from './photos.mjs'
 import {exitFor,walkLink} from './exits.mjs'
 import {searchStations} from './search.mjs'
@@ -11,7 +12,8 @@ const select=(key,values,val,label)=>values===stations?
  btn('<span>'+val+'</span>'+icon('down'),'choose:'+key,'stationTrigger',label+' · '+val+' · Search stations'):`<select aria-label="${label}" data-key="${key}">${values.map(n=>'<option '+(n===val?'selected':'')+'>'+n+'</option>').join('')}</select>`
 const tabs=['Discover','Together','Metro','Plan My Day','Passport','Her'],types=['All','Dates','Nature','Heritage','Food','Art']
 let s={station:'Jor Bagh',from:'Rajiv Chowk',to:'Jor Bagh',a:'Tughlakabad',b:'Rajiv Chowk',filter:'All',range:'All',visits:'4',interest:'All',mode:'Fewest segments',pick:'',cost:'',count:'2',round:false,guardian:'',expiry:0}
-let db={saved:[],visited:[]},timer
+s.reduced=reducedDay();s.card=false
+let db={routes:[],saved:[],visited:[]},timer
 try{Object.assign(db,JSON.parse(localStorage.getItem('mitra1')))}catch{}
 function persist(){try{localStorage.setItem('mitra1',JSON.stringify(db))}catch{notice('Storage unavailable. Changes last this session.')}}
 function notice(t){$('aside').textContent=t;clearTimeout(timer);timer=setTimeout(()=>$('aside').textContent='',2600)}
@@ -122,18 +124,57 @@ function trip(r){
 }
 const pair=(x,y)=>'<div class="form"><label>'+(x==='a'?'Person A':'From')+select(x,stations,s[x],x==='a'?'Person A':'From')+'</label>'+btn(icon('swap'),'swap:'+x,'','Swap stations')+'<label>'+(x==='a'?'Person B':'To')+select(y,stations,s[y],x==='a'?'Person B':'To')+'</label></div>'
 const demo='A segment is one metro stop or walking link. Static routes only. Check live service, branch destinations and fares with the operator.'
+function estimate(){
+ return aquaEstimate(paths(s.from,s.mode==='Fewest changes')[s.to].legs,s.reduced,s.card)
+}
 function budget(){
- return `<div class="panel"><h3>Fare & group budget</h3><p>Enter the total one-way cost per person, including separate tickets. Check <a href="https://delhimetrorail.com/" target="_blank" rel="noopener">DMRC ↗</a> and <a href="https://www.nmrcnoida.com/" target="_blank" rel="noopener">NMRC ↗</a>.</p><div class="row wrap"><label>One-way fare (₹)<input type="number" min="0" step=".01" id="cost" value="${s.cost}" placeholder="Enter fare"></label><label>Travellers<input id="count" type="number" min="1" max="100" value="${s.count}"></label><label><span><input id="round" type="checkbox" ${s.round?'checked':''}> Round trip</span></label></div><h3 id="total"></h3></div>`
+ const q=estimate()
+ const auto=q?`<h3>Aqua Line · ₹${q.price} per person</h3>
+ <p>${q.stops} stops · ${q.partial?'Aqua portion only. Add the remaining fares below.':'One-way estimate.'} <a href="${fareSource}" target="_blank" rel="noopener">NMRC fare table ↗</a></p>
+ <div class="filters">${btn('Mon–Sat','day:normal',!s.reduced?'active':'')}${btn('Sun & national holidays','day:holiday',s.reduced?'active':'')}</div>
+ <label><span><input type="checkbox" id="card" ${s.card?'checked':''}> NMRC Smart Card (10% off)</span></label>
+ <p>Day defaults to today in India. Holiday fares apply on 26 Jan, 15 Aug and 2 Oct. Rates checked 29 Dec 2026.</p>`:''
+ const manual=q&&!q.partial?'':`<p>Check the operator’s fare before entering it. <a href="https://delhimetrorail.com/" target="_blank" rel="noopener">DMRC ↗</a></p><label>${q?'Other lines only':'One-way fare'} per person (₹)<input type="number" min="0.01" step=".01" id="cost" value="${s.cost}" placeholder="Enter fare"></label>`
+ return `<div class="panel"><h3>Fare & group budget</h3>${auto}${manual}<div class="row wrap"><label>Travellers<input id="count" type="number" min="1" max="100" value="${s.count}"></label><label><span><input id="round" type="checkbox" ${s.round?'checked':''}> Round trip at same rate</span></label></div><h3 id="total" aria-live="polite"></h3></div>`
 }
 function calculate(){
- const price=Number(s.cost),n=Number(s.count),total=price*(s.round?2:1)
- $('#total').textContent=!s.cost?'Fare unavailable':price<0||!Number.isInteger(n)||n<1||n>100||!$('#cost').validity.valid?'Check fare and number of travellers':'₹'+(total*n).toFixed(2)+' total · ₹'+total.toFixed(2)+' each'
+ const q=estimate(),manual=!q||q.partial,n=Number(s.count)
+ const total=((q?.price||0)+(manual?Number(s.cost):0))*(s.round?2:1)
+ $('#total').textContent=manual&&!s.cost?'Enter '+(q?'remaining ':'')+'fare to see total':(manual&&!$('#cost').validity.valid)||!Number.isInteger(n)||n<1||n>100?'Check fare and number of travellers':'₹'+(total*n).toFixed(2)+' total · ₹'+total.toFixed(2)+' each'
+}
+const routeKey=()=>[s.from,s.to,s.mode]
+const matches=r=>routeKey().every((x,i)=>x===r[i])
+const validRoute=r=>Array.isArray(r)&&stations.includes(r[0])&&stations.includes(r[1])&&['Fewest changes','Fewest segments'].includes(r[2])
+db.routes=Array.isArray(db.routes)?db.routes.filter(validRoute):[]
+function restore([from,to,mode]){
+ Object.assign(s,{from,to,mode,cost:'',destinationId:undefined})
+}
+function openLink(){
+ if(!location.hash.startsWith('#Metro?'))return
+ const params=new URLSearchParams(location.hash.slice(7))
+ const r=['from','to','mode'].map(k=>params.get(k))
+ history.replaceState(null,'','#Metro')
+ if(validRoute(r))restore(r)
+ else notice('Invalid journey link. Choose stations below.')
+}
+async function sendRoute(){
+ const url=location.origin+location.pathname+'#Metro?'+new URLSearchParams({from:s.from,to:s.to,mode:s.mode})
+ try{
+  if(navigator.share)return await navigator.share({title:'MetroMitra',text:s.from+' → '+s.to,url})
+ }catch(err){if(err.name==='AbortError')return}
+ try{await navigator.clipboard.writeText(url);notice('Route link copied')}
+ catch{prompt('Copy this journey link',url)}
+}
+function routeTools(){
+ const saved=db.routes.some(matches)
+ return '<div class="filters">'+btn(saved?'Remove saved route':'Save route','bookmark',saved?'active':'')+btn('Share route','sendRoute')+'</div>'+
+ (db.routes.length?'<details><summary>Saved on this browser ('+db.routes.length+')</summary>'+db.routes.map(([a,b,m],i)=>btn(a+' → '+b+' · '+m,'reopen:'+i,'text')).join('')+'</details>':'')
 }
 function metro(){
  const place=places[s.destinationId]
  const exit=place?.station===s.to?gateGuide(place):''
  const path=paths(s.from,s.mode!=='Fewest segments')[s.to]
- return intro('Plan a journey',demo)+pair('from','to')+'<div class="filters">'+['Fewest segments','Fewest changes'].map(t=>btn(t,'mode:'+t,s.mode===t?'active':'')).join('')+'</div><div class="panel">'+trip(path)+exit+btn('Explore '+s.to,'guide:'+s.to,'primary')+'</div>'+budget()+'<details class="panel"><summary>Explore the network by line</summary>'+Object.entries(lines).map(([l,seq])=>'<div class="leg" style="border-color:'+lineColor(l)+'"><b>'+l+'</b><br>'+[...new Set(seq.split('|'))].map(n=>btn(n,'to:'+n,'text').replace('class="text"','style="display:inline;padding:5px" class="text"')).join(' · ')+'</div>').join('')+'</details>'
+ return intro('Plan a journey',demo)+pair('from','to')+'<div class="filters">'+['Fewest segments','Fewest changes'].map(t=>btn(t,'mode:'+t,s.mode===t?'active':'')).join('')+'</div><div class="panel">'+trip(path)+exit+routeTools()+btn('Explore '+s.to,'guide:'+s.to,'primary')+'</div>'+(path.stops?budget():'')+'<details class="panel"><summary>Explore the network by line</summary>'+Object.entries(lines).map(([l,seq])=>'<div class="leg" style="border-color:'+lineColor(l)+'"><b>'+l+'</b><br>'+[...new Set(seq.split('|'))].map(n=>btn(n,'to:'+n,'text').replace('class="text"','style="display:inline;padding:5px" class="text"')).join(' · ')+'</div>').join('')+'</details>'
 }
 function together(){
  const choices=meet(s.a,s.b).slice(0,4),best=choices.find(x=>x.n===s.pick)||choices[0]
@@ -154,7 +195,7 @@ function render(){
  const name=page()
  $('header').innerHTML=btn('<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#164b3d"/><path d="M8 29V11L20 24L32 11V29" stroke="#fff6de" fill="none" stroke-width="3"/><circle cx="20" cy="24" r="3.5" fill="#ff975d"/></svg>MetroMitra','nav:Discover','brand')+'<nav>'+tabs.map(t=>btn((t==='Her'?icon(t):'')+t,'nav:'+t,name===t?'active':'')).join('')+'</nav><div class="tag">'+icon('pin')+' Delhi NCR</div>'
  $('main').innerHTML=name==='Discover'?home():'<section class="content narrow">'+[home,together,metro,day,passport,her][tabs.indexOf(name)]()+'</section>'
- if(name==='Metro')calculate()
+ if(name==='Metro'&&s.from!==s.to&&paths(s.from,s.mode==='Fewest changes')[s.to].stops)calculate()
 }
 const coffeeImage=$('.coffee img')
 if(coffeeImage?.getAttribute?.('src')?.startsWith('https://')){
@@ -173,6 +214,14 @@ document.onclick=async e=>{
  const act=e.target.closest('button')?.dataset.act
  if(!act)return
  const [k,v]=act.split(':')
+ if(k==='sendRoute')return sendRoute()
+ if(k==='bookmark'){
+  const i=db.routes.findIndex(matches)
+  if(i<0)db.routes.unshift(routeKey());else db.routes.splice(i,1)
+  persist();return render()
+ }
+ if(k==='reopen'){restore(db.routes[+v]);render();return scrollTo(0,0)}
+ if(k==='day'){s.reduced=v==='holiday';return render()}
  if(k==='nav')return go(v)
  if(k==='choose')return picker(v)
  if(k==='chooseStation'){
@@ -196,10 +245,10 @@ document.onclick=async e=>{
  if(page()!=='Discover')history.pushState(null,'','#Discover')
  modal.close();render();return $('#guide').scrollIntoView({behavior:'smooth'})
  }else if(k==='route'){s.destinationId=+v;s.from=s.station;s.to=places[s.destinationId].station;s.cost='';return go('Metro')}
- else if(k==='swap'){if(v==='from')delete s.destinationId;let y=v==='a'?'b':'to';[s[v],s[y]]=[s[y],s[v]];s.pick=''}
+ else if(k==='swap'){if(v==='from'){delete s.destinationId;s.cost=''};let y=v==='a'?'b':'to';[s[v],s[y]]=[s[y],s[v]];s.pick=''}
  else if(k==='copy'){try{await navigator.clipboard.writeText(v);e.target.textContent='Copied'}catch{prompt('Copy this number',v)}return}
  else if(k==='guard'){s.guardian=v;s.snapshot=s.from+' → '+s.to;s.expiry=Date.now()+3600000}
- else {s[k]=v;if(k==='to'){delete s.destinationId;s.cost='';scrollTo(0,0)}}
+ else {if(k==='mode')s.cost='';s[k]=v;if(k==='to'){delete s.destinationId;s.cost='';scrollTo(0,0)}}
  render()
 }
 document.onchange=e=>{
@@ -210,6 +259,7 @@ document.onchange=e=>{
 }
 document.oninput=e=>{
  const k=e.target.id
+ if(k==='card'){s.card=e.target.checked;return render()}
  if(['cost','count','round'].includes(k)){s[k]=k==='round'?e.target.checked:e.target.value;calculate()}
  if(['expense','people'].includes(k)){
  const a=$('#expense'),n=$('#people')
@@ -217,5 +267,6 @@ document.oninput=e=>{
  }
 }
 setInterval(()=>{if(s.guardian==='Active'&&Date.now()>=s.expiry){s.guardian='Expired';if(page()==='Her')render()}},1000)
-window.onhashchange=()=>{modal.close();render();scrollTo(0,0)}
+openLink()
+window.onhashchange=()=>{openLink();modal.close();render();scrollTo(0,0)}
 render()

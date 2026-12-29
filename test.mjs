@@ -175,3 +175,15 @@ assert.equal(coffeeLink('https://buymeacoffee.com/example'),'https://buymeacoffe
 assert.equal(readFileSync('dist/coffee-yellow.png').toString('ascii',1,4),'PNG')
 for(const bad of ['', 'https://buymeacoffee.com/', 'https://notbuymeacoffee.com/user','https://buymeacoffee.com/user?ref=test','javascript:alert(1)'])assert.equal(coffeeLink(bad),'')
 console.log('Photo files, credits, GitHub destination and optional coffee link passed')
+
+const {aquaEstimate,reducedDay}=await import('./dist/fares.mjs')
+for(const [i,normal] of [10,15,20,20,20,20,30,30,30,40,40,40,40,40,40,40,50,50,50,50].entries()){
+ const legs=Array(i+1).fill('Aqua')
+ assert.equal(aquaEstimate(legs).price,normal)
+ assert.equal(aquaEstimate(legs,true,true).price,({10:10,15:10,20:15,30:20,40:30,50:40})[normal]*9/10)
+}
+assert.equal(aquaEstimate(['Yellow']),null)
+assert.equal(aquaEstimate(paths('Pari Chowk')['Cyber City'].legs).partial,true)
+assert.equal(reducedDay(new Date('2026-12-26T18:30Z')),true)
+assert.equal(reducedDay(new Date('2026-12-26T18:29Z')),false)
+assert.equal(reducedDay(new Date('2026-01-26T08:00Z')),true)
