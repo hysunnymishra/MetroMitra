@@ -1,24 +1,7 @@
-// Community wayfinding suggestions, not live operator or closure data.
-// Key by both ends of the walking leg. Never infer a gate from a station alone.
+// Only display gate-to-landmark links explicitly identified by the operator.
 const suggestions = [
-  ['Jor Bagh', 'Lodhi Garden', 1, 'Lodhi Colony side',
-    'https://www.captureatrip.com/blog/nearest-metro-station-to-lodhi-garden'],
-  ['Jor Bagh', 'Lodhi Art District', 1, 'Lodhi Colony side',
-    'https://elseway.online/metro/stations/jor-bagh/'],
-  ['Khan Market', 'Khan Market cafés', 4, 'Khan Market shops',
-    'https://en.wikipedia.org/wiki/Khan_Market'],
-  ['Rajiv Chowk', 'Connaught Place', 7, 'A Block · Inner Circle',
-    'https://www.hexahome.in/blog/guides/connaught-place-nearest-metro-station/'],
-  ['Chandni Chowk', 'Chandni Chowk', 5, 'Chandni Chowk Market',
-    'https://metrogo.in/station/chandni-chowk-delhi-metro-station'],
-  ['Lal Quila', 'Red Fort', 4, 'Red Fort side',
-    'https://metrodelhi.org/violet-line/lal-quila/'],
-  ['Kalkaji Mandir', 'Lotus Temple', 2, 'Lotus Temple side',
-    'https://metrodelhi.org/violet-line/kalkaji-mandir/'],
-  ['Qutub Minar', 'Qutub Minar', 1, 'Anuvrat Marg · M.B. Road side',
-    'https://bharatmetrolocator.com/stations/delhi/qutub-minar'],
-  ['Green Park', 'Hauz Khas Village', 3, 'Deer Park side',
-    'https://www.marketsmetro.com/green-park-metro-station/']
+  ['Rajiv Chowk', 'Connaught Place', 7, 'A Block · Baba Kharak Singh Marg',
+    'https://kiosk.delhimetrorail.com/know-about-interchange-stations']
 ]
 
 export function exitFor({station,name}) {

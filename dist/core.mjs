@@ -1,37 +1,63 @@
-export const lines={
- Yellow:"Kashmere Gate|Chandni Chowk|Chawri Bazar|New Delhi|Rajiv Chowk|Patel Chowk|Central Secretariat|Udyog Bhawan|Lok Kalyan Marg|Jor Bagh|Dilli Haat INA|AIIMS|Green Park|Hauz Khas|Malviya Nagar|Saket|Qutub Minar",
- Violet:"Kashmere Gate|Lal Quila|Jama Masjid|Delhi Gate|ITO|Mandi House|Janpath|Central Secretariat|Khan Market|JLN Stadium|Jangpura|Lajpat Nagar|Moolchand|Kailash Colony|Nehru Place|Kalkaji Mandir|Govind Puri|Harkesh Nagar Okhla|Jasola Apollo|Sarita Vihar|Mohan Estate|Tughlakabad",
- Blue:"Rajiv Chowk|Barakhamba Road|Mandi House|Supreme Court",
- Pink:"Dilli Haat INA|South Extension|Lajpat Nagar",
- Magenta:"Hauz Khas|Panchsheel Park|Chirag Delhi|Greater Kailash|Nehru Enclave|Kalkaji Mandir"
-}
-const graph={}
-for(const [line,str] of Object.entries(lines)){
- const seq=str.split('|')
- seq.forEach((name,i)=>{
-  graph[name]??=[]
-  for(const n of [seq[i-1],seq[i+1]])if(n)graph[name].push({n,line})
- })
-}
-export const stations=Object.keys(graph).sort()
-export function paths(start,least=false){
- const pending=[{n:start,line:'',path:[start],legs:[],minutes:0,cost:0}],seen=new Set(),results={}
- while(pending.length){
-  pending.sort((a,b)=>a.cost-b.cost)
-  const p=pending.shift(),key=p.n+p.line
-  if(seen.has(key))continue
-  seen.add(key)
-  results[p.n]??=p
-  for(const {line,n} of graph[p.n]){
-   const change=p.line&&p.line!==line?1:0
-   pending.push({line,n,path:[...p.path,n],legs:[...p.legs,line],minutes:p.minutes+3+change*5,cost:p.cost+3+change*(least?1000:5)})
+import { corridors, stations, walks } from './network.mjs'
+export { stations }
+export const lines=Object.fromEntries(Object.entries(corridors).map(([line,names])=>[line,names.join('|')]))
+export const isWalk = line => walks.some(([, ,name])=>name===line)
+
+// Model service patterns separately so swapping Blue branches at Yamuna
+// Bank is a change, while a through ride from Dwarka is not.
+const graph=new Map(stations.map(n=>[n,[]]))
+function connect(seq,line,directed=false){
+  for(let i=1;i<seq.length;i++){
+    const a=seq[i-1],b=seq[i]
+    graph.get(a).push({n:b,line})
+    if(!directed)graph.get(b).push({n:a,line})
   }
- }
- return results
+}
+for(const [line,seq] of Object.entries(corridors)){
+  if(line==='Blue · Vaishali'){
+    connect([...corridors.Blue.slice(0,corridors.Blue.indexOf('Yamuna Bank')),...seq],line)
+  }else if(line==='Green · Inderlok'){
+    connect([...seq,...corridors.Green.slice(3,corridors.Green.indexOf('Mundka')+1)],line)
+  }else if(line==='Rapid Metro · Loop'){
+    connect(seq,'Rapid Metro',true)
+  }else connect(seq,line)
+}
+for(const [a,b,line] of walks)connect([a,b],line)
+
+// One rail stop or walking link is one segment. Break ties by changes.
+// The last mode is part of the state because transfer cost depends on it.
+const cache=new Map()
+export function paths(start,least=false){
+  if(!graph.has(start))throw new Error('Unknown station')
+  const id=start+':'+least
+  if(cache.has(id))return cache.get(id)
+  const pending=[{n:start,line:'',path:[start],legs:[],stops:0,changes:0,cost:0}]
+  const seen=new Set(), results=Object.create(null)
+  while(pending.length){
+    pending.sort((a,b)=>b.cost-a.cost)
+    const p=pending.pop(),key=p.n+'|'+p.line
+    if(seen.has(key))continue
+    seen.add(key)
+    results[p.n]??=p
+    for(const {line,n} of graph.get(p.n)){
+      if(seen.has(n+'|'+line))continue
+      const walk=isWalk(line)
+      const change=Number(!walk && p.line!==line && p.stops>0)
+      const changes=p.changes+change, segments=p.legs.length+1
+      const cost=least?changes*1000+segments:segments*1000+changes
+      pending.push({n,line,path:[...p.path,n],legs:[...p.legs,line],stops:p.stops+Number(!walk),changes,cost})
+    }
+  }
+  if(cache.size>=24)cache.delete(cache.keys().next().value)
+  cache.set(id,results)
+  return results
 }
 export function meet(a,b){
- const x=paths(a),y=paths(b)
- return stations.map(n=>({n,a:x[n],b:y[n],score:Math.max(x[n].minutes,y[n].minutes)*2+Math.abs(x[n].minutes-y[n].minutes)})).sort((a,b)=>a.score-b.score)
+  const x=paths(a),y=paths(b)
+  return stations.filter(n=>n!=='Shankar Vihar').map(n=>{
+    const u=x[n].legs.length,v=y[n].legs.length
+    return {n,a:x[n],b:y[n],score:2*Math.max(u,v)+Math.abs(u-v)}
+  }).sort((a,b)=>a.score-b.score)
 }
 export const places=[
  ['Lodhi Garden','Jor Bagh','Nature','Take a slow walk between the garden tombs and stop for photos under the trees.',1],
@@ -50,14 +76,16 @@ export const places=[
 ].map(([name,station,type,desc,date],id)=>({name,station,type,desc,date,id}))
 export function discover(start,filter='All',range='All'){
  const routes=paths(start)
- return places.map(p=>({...p,route:routes[p.station]})).filter(p=>(filter==='All'||(filter==='Dates'?p.date:p.type===filter))&&(range==='All'||(range==='Nearby')===(p.route.legs.length<=2))).sort((a,b)=>a.route.minutes-b.route.minutes)
+ return places.map(p=>({...p,route:routes[p.station]})).filter(p=>(filter==='All'||(filter==='Dates'?p.date:p.type===filter))&&(range==='All'||(range==='Nearby')===(p.route.legs.length<=2))).sort((a,b)=>a.route.cost-b.route.cost)
 }
-export function itinerary(start,hours,filter){
- let left=hours*60,items=[],current=start
- while(left>=60){
- const p=discover(current,filter).find(p=>!items.some(x=>x.id===p.id))
- if(!p||left<p.route.minutes+60)break
- items.push(p);left-=p.route.minutes+60;current=p.station
+export function itinerary(start,limit,filter){
+ const items=[]
+ let current=start
+ while(items.length<limit){
+   const p=discover(current,filter).find(p=>!items.some(x=>x.id===p.id))
+   if(!p)break
+   items.push(p)
+   current=p.station
  }
  return items
 }

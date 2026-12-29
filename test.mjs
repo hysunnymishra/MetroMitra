@@ -1,23 +1,66 @@
 import assert from 'node:assert/strict'
-import {lines,stations,paths,discover,meet,itinerary} from './dist/core.mjs'
+import {stations,paths,discover,meet,itinerary,isWalk} from './dist/core.mjs'
+import {corridors,walks,stationLines} from './dist/network.mjs'
+import {searchStations} from './dist/search.mjs'
+
+assert.equal(stations.length,274)
+const counts=Object.values(stationLines).flat().reduce((map,key)=>{
+ map[key]=(map[key]||0)+1
+ return map
+},{})
+assert.deepEqual(counts,{Red:29,Yellow:37,Blue:57,Green:24,Violet:34,Pink:45,
+ Magenta:33,Grey:4,'Airport Express':7,'Rapid Metro':11,Aqua:21})
+const edges=new Set()
+for(const [line,seq] of Object.entries(corridors)){
+ for(let i=1;i<seq.length;i++){
+   const prefix=line.split(' · ')[0]+':'
+   edges.add(prefix+seq[i-1]+'|'+seq[i])
+   if(!line.includes('Loop'))edges.add(prefix+seq[i]+'|'+seq[i-1])
+ }
+}
+for(const [a,b,l] of walks){edges.add(l+':'+a+'|'+b);edges.add(l+':'+b+'|'+a)}
 for(const a of stations){
  const p=paths(a),few=paths(a,true)
+ assert.equal(Object.keys(p).length,stations.length)
+ assert.equal(searchStations(a)[0],a)
  for(const b of stations){
- assert.equal(p[b].path.at(-1),b)
- assert(p[b].minutes<=few[b].minutes)
- for(const [i,l] of p[b].legs.entries()){
- const seq=lines[l].split('|')
- assert.equal(Math.abs(seq.indexOf(p[b].path[i])-seq.indexOf(p[b].path[i+1])),1)
- }
+   assert(p[b].legs.length<=few[b].legs.length)
+   assert(few[b].changes<=p[b].changes)
+   for(const r of [p[b],few[b]]){
+     assert.equal(r.path.at(-1),b)
+     assert.equal(r.path[0],a)
+     assert.equal(r.stops,r.legs.filter(l=>!isWalk(l)).length)
+     r.legs.forEach((l,i)=>assert(edges.has(l.split(' · ')[0]+':'+r.path[i]+'|'+r.path[i+1])))
+   }
  }
  assert.equal(discover(a,'All','Nearby').length+discover(a,'All','Farther').length,13)
  assert(discover(a,'Dates').every(x=>x.date))
- for(let h=2;h<9;h++){
- const day=itinerary(a,h)
- assert(day.reduce((sum,x)=>sum+60+x.route.minutes,0)<=h*60)
- assert.equal(new Set(day.map(x=>x.id)).size,day.length)
- }
+ const day=itinerary(a,4,'All')
+ assert.equal(new Set(day.map(x=>x.id)).size,4)
 }
+for(const [q,n] of Object.entries({
+ 'rajiv ch':'Rajiv Chowk','rajEEv':'Rajiv Chowk',RC:'Rajiv Chowk','sec52':'Noida Sector 52',
+ 'noida 51':'Noida Sector 51','51 noid':'Noida Sector 51','137':'Noida Sector 137',
+ 'Huda':'Millennium City Centre Gurugram','MG ROAD':'M.G. Road','iff':'IFFCO Chowk',
+ 'gtb nagar':'Guru Teg Bahadur Nagar','Rohini West':'Dr. Baba Saheb Ambedkar Hospital',
+ 'Udyog Bhawan':'Seva Teerth','T3':'Airport (T-3)','cyber':'Cyber City','qutab':'Qutub Minar'
+}))assert.equal(searchStations(q)[0],n,q)
+assert.deepEqual(searchStations('xyzabc123'),[])
+assert.equal(searchStations('  ').length,274)
+assert(!stations.includes('Soorghat'))
+assert.equal(paths('Krishna Park Extension')['Deepali Chowk'].changes>0,true)
+assert.equal(paths('Vaishali')['Noida Electronic City'].changes,2)
+assert.equal(paths('Vaishali',true)['Noida Electronic City'].changes,1)
+assert.equal(paths('Vaishali')['Rajiv Chowk'].changes,0)
+assert.equal(paths('Inderlok')['Kirti Nagar'].changes,1)
+assert.equal(paths('Shiv Vihar')['Yamuna Vihar'].changes,1)
+assert.deepEqual(paths('Phase 2')['Phase 3'].path,['Phase 2','Belvedere Towers','Cyber City','Moulsari Avenue','Phase 3'])
+assert.equal(paths('Phase 3')['Phase 2'].stops,1)
+assert.deepEqual(paths('Noida Sector 51')['Noida Sector 52'].legs,['Noida skywalk'])
+assert.equal(paths('Pari Chowk')['Noida Sector 18'].changes,1)
+assert(paths('Depot Station')['Cyber City'].path.includes('Sikanderpur'))
+assert.equal(paths('Dhaula Kuan')['Durgabai Deshmukh South Campus'].stops,0)
+console.log(stations.length**2,'pairs checked in both modes')
 assert.equal(meet('Jor Bagh','Jor Bagh')[0].n,'Jor Bagh')
 assert.equal(meet('Jor Bagh','Rajiv Chowk')[0].n,meet('Rajiv Chowk','Jor Bagh')[0].n)
 const els={},el=q=>els[q]??={close(){},showModal(){},scrollIntoView(){},validity:{valid:true}}
@@ -29,21 +72,21 @@ globalThis.setInterval=()=>{}
 globalThis.localStorage={getItem:()=>null,setItem:()=>{}}
 await import('./dist/app.mjs')
 const click=act=>document.onclick({target:{closest:()=>({dataset:{act}})}})
-for(const [name,expect] of Object.entries({Together:'Meet in the middle',Metro:'Plan a journey','Plan My Day':'Plan my day',Passport:'Travel stamps',Her:'tel:112',Discover:'Around Jor Bagh'})){
+for(const [name,expect] of Object.entries({Together:'Meet in the middle',Metro:'Plan a journey','Plan My Day':'Plan my day',Passport:'Travel stamps',Her:'tel:112',Discover:'Explore from Jor Bagh'})){
  location.hash='#'+encodeURIComponent(name);onhashchange()
  assert(el('main').innerHTML.includes(expect))
 }
 await click('filter:Dates')
 assert(!el('main').innerHTML.includes('Red Fort'))
 await click('station:Rajiv Chowk')
-assert(el('main').innerHTML.includes('Around Rajiv Chowk'))
+assert(el('main').innerHTML.includes('Explore from Rajiv Chowk'))
 await click('place:0')
 assert(el('dialog').innerHTML.includes('Lodhi Garden'))
 console.log('All station pairs, discovery, itinerary, MeetPoint and six render checks passed')
 
 const {exitFor,walkLink}=await import('./dist/exits.mjs')
 const {places}=await import('./dist/core.mjs')
-assert.equal(places.filter(exitFor).length,9)
+assert.equal(places.filter(exitFor).length,1)
 for(const place of places){
  const exit=exitFor(place)
  const params=new URL(walkLink(place)).searchParams
@@ -53,17 +96,61 @@ for(const place of places){
  assert.equal(exitFor({...place,station:'Other'}),null)
  if(exit)assert(exit.source.startsWith('https://'))
 }
-assert.equal(exitFor(places[0]).gate,1)
+assert.equal(exitFor(places[4]).gate,7)
 assert.equal(exitFor(places[1]),null)
 await click('place:10')
-assert(el('dialog').innerHTML.includes('Gate 2 · Lotus Temple'))
+assert(el('dialog').innerHTML.includes('Exit gate unconfirmed'))
 await click('route:10')
 assert(el('main').innerHTML.includes('Kalkaji Mandir · Metro exit'))
 await click('swap:from')
-assert(!el('main').innerHTML.includes('Lotus Temple side'))
-await click('route:0')
+assert(!el('main').innerHTML.includes('Kalkaji Mandir · Metro exit'))
+await click('route:4')
 document.onchange({target:{dataset:{key:'to'},value:'Khan Market'}})
-assert(!el('main').innerHTML.includes('Lodhi Colony side'))
+assert(!el('main').innerHTML.includes('A Block · Baba'))
 location.hash='#Plan%20My%20Day';onhashchange()
 assert(el('main').innerHTML.includes('Walking directions'))
 console.log('Station and place exit matches, walking links and route reset checks passed')
+
+// Exercise the actual picker callbacks using our test DOM. No network or calls.
+const input=el('dialog input'),options=el('#options')
+input.focus=()=>{}
+input.removeAttribute=k=>delete input[k]
+input.setAttribute=(k,v)=>input[k]=v
+Object.defineProperty(options,'innerHTML',{
+ set(html){
+   this.children=[...html.matchAll(/data-act="(chooseStation:[^"]+)"/g)].map(([_,action],i)=>({
+     action,id:'result-'+i,setAttribute(k,v){this[k]=v},scrollIntoView(){},click(){return click(action)}
+   }))
+ }
+})
+for(const [tab,key,q,expected] of [
+ ['Discover','','sec 52','Noida Sector 52'],['Metro','from','pari','Pari Chowk'],
+ ['Metro','to','cyber','Cyber City'],['Together','a','huda','Millennium City Centre Gurugram'],
+ ['Together','b','rajiv ch','Rajiv Chowk'],['Plan My Day','station','mg','M.G. Road'],
+ ['Her','from','Noida 137','Noida Sector 137'],['Her','to','sec55','Sector 55-56']
+]){
+ location.hash=tab;onhashchange()
+ const action=key?'choose:'+key:'choose'
+ assert(el('main').innerHTML.includes('data-act="'+action+'"'))
+ input.value=''
+ await click(action)
+ input.value='zzzxyz'
+ input.oninput()
+ assert.equal(options.children.length,0)
+ input.value='sec'
+ input.oninput()
+ const press=key=>input.onkeydown({key,preventDefault(){}})
+ press('ArrowDown')
+ assert.equal(input['aria-activedescendant'],'result-1')
+ press('ArrowUp')
+ input.value=q
+ input.oninput()
+ assert.equal(options.children[0].action,'chooseStation:'+expected)
+ press('Enter')
+ assert(el('main').innerHTML.includes(expected))
+ if(tab==='Metro'&&key==='to'){
+   assert(el('main').innerHTML.includes('Noida skywalk'))
+   assert(el('main').innerHTML.includes('Sikanderpur'))
+ }
+}
+console.log('Eight station selectors passed filter, empty-state, arrow and Enter tests')

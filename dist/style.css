@@ -11,3 +11,16 @@
 .exitGuide p{font-size:14px;margin:8px 0}
 .exitGuide a{font-size:14px;text-underline-offset:3px}
 .exitGuide .row{margin-top:10px}
+.stationTrigger{justify-content:space-between;min-width:0;width:100%;max-width:100%;text-align:left;line-height:1.3;min-height:50px}
+.stationTrigger span,.field button:first-of-type{overflow-wrap:anywhere;text-align:left}
+#options{max-height:min(52dvh,470px);overflow-y:auto;overscroll-behavior:contain}
+#matches{padding:0 0 10px}
+.option{text-align:left;border-radius:6px;padding:10px 14px}
+.option[aria-selected=true]{background:#e1efe7;box-shadow:inset 3px 0 #164b3d}
+.lineInfo{display:flex;gap:10px;flex-wrap:wrap;font-size:13px;color:#425948;margin-top:2px}
+.lineInfo span{display:flex;align-items:center;gap:5px}
+.lineInfo i{width:9px;height:9px;border-radius:50%}
+.find input{font-size:16px}
+.walk{border-color:#686965;border-left-style:dashed}
+footer details{margin-top:12px}
+@media(max-width:520px){.field button:first-of-type{font-size:13px;gap:4px}.hero h1{font-size:clamp(33px,9vw,45px)}.field button:last-child{flex-shrink:0}dialog{padding:16px}.option{padding:8px}}

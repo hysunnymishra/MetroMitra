@@ -1,7 +1,7 @@
 # MetroMitra
 Run locally with python3 -m http.server 8080 --directory dist and visit http://localhost:8080. Run node test.mjs with Node 20+. No build or API keys.
 
-dist/core.mjs contains an illustrative hand-authored subset of five lines, places and graph algorithms. Routes use line-aware shortest paths. MeetPoint minimises twice the longer ride plus the imbalance. Nearby means at most two rail stops to the suggested guide station. Itinerary budgets one hour per visit including local travel. Images are generated illustrations. Do not use this sample as an operational journey source.
+See [network sources and coverage](NETWORK.md) for the static Delhi NCR graph. Search supports aliases, initials and partial words. The planner minimises either segments or train changes. A segment is a rail stop or an explicit walking transfer. MeetPoint minimises twice the longer segment count plus the imbalance. Discovery sorts 13 Delhi destinations by segments, excluding final walks. Day planning uses a visit count. Images are generated illustrations.
 
 dist/app.mjs renders the site. Saved and visited place IDs stay in localStorage. Guardian is a timer only. Her contains real telephone links to Delhi and India support services. Test link values without placing calls.
 
