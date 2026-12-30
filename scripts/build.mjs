@@ -9,5 +9,5 @@ const file='dist/index.html'
 const html=readFileSync(file,'utf8')
 const slot=/<!-- coffee:start -->[\s\S]*?<!-- coffee:end -->/
 if(!slot.test(html))throw Error('Missing support link slot')
-const link=url?`<a class="supportLink coffee" href="${url}" target="_blank" rel="noopener noreferrer"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" width="217" height="60" referrerpolicy="no-referrer"></a>`:''
+const link=url?`<a class="supportLink coffee" href="${url}" target="_blank" rel="noopener noreferrer"><img src="coffee-yellow.png" alt="Buy Me a Coffee" width="217" height="60" referrerpolicy="no-referrer"></a>`:''
 writeFileSync(file,html.replace(slot,'<!-- coffee:start -->'+link+'<!-- coffee:end -->'))

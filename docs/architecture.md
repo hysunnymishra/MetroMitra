@@ -52,6 +52,6 @@ The multiplier gives the first term priority over realistic tie-break counts on 
 
 ## Browser state and links
 
-The hash selects a view. A route link uses `#Metro?from=Pari+Chowk&to=Cyber+City&mode=Fewest+segments`. The application validates both station names and the preference, restores the trip, then replaces the fragment with `#Metro`. Use **Share route** to generate another full link.
+The hash selects a view. A route link uses `#Metro?from=Pari+Chowk&to=Cyber+City&mode=Fewest+segments`. The application validates both station names and the preference, restores the trip and keeps the validated fragment for reloads. Editing the trip or rejecting an invalid link returns the fragment to `#Metro`. Use **Share route** to generate another full link.
 
-The stored `mitra1` object contains `saved` and `visited` arrays plus route tuples of `[from, to, mode]`. Curated IDs are numeric array positions. Directory IDs are strings identifying map objects. Preserve both types and their meanings. The [privacy guide](privacy.md) covers storage failures and external requests.
+The stored `mitra1` object contains `saved`, `trips` and `visited` arrays plus route tuples of `[from, to, mode]`. Curated IDs are numeric array positions. Directory IDs are strings identifying map objects. Preserve both types and their meanings. The [Passport reader](../dist/passport.mjs) checks place IDs, trip IDs and route tuples against the current catalog before rendering. The [privacy guide](privacy.md) covers storage failures and external requests.

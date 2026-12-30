@@ -319,3 +319,42 @@ body:has(.narrow) nav .active{color:white;background:#173e35;border-color:transp
  #tripResults .tripStation[data-count="3"]{grid-column:span 3}
  #tripResults [data-count="3"] .tripGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+
+/* Keyboard navigation, compact station controls and shared-device controls. */
+.skip{position:fixed;left:12px;top:-120px;z-index:1000;padding:14px 22px;background:white;color:#163c34;border-radius:12px}
+.skip:focus{top:12px}
+:where(button,a,summary,input,select):focus-visible{outline:3px solid #ad4a0b;outline-offset:3px;box-shadow:0 0 0 3px white}
+main:focus{outline:none}
+.shortcuts .routeFirst,.shortcuts .routeFirst:hover{background:#fff8e6;color:#133c33;font-weight:700}
+#guide .tripLinks{gap:12px;margin-top:12px}
+#guide .tripLinks .tourLink{background:none;border:none;padding:4px 0;text-align:left;font-weight:600;min-height:36px;border-radius:6px;text-decoration:underline;text-underline-offset:4px}
+.privacy{margin:0 auto 24px;padding:16px;border:1px solid currentColor;border-radius:16px;text-align:left}
+.privacy summary{font-size:16px;font-weight:700}
+.privacy p{max-width:76ch}
+.privacy a,.passportTools button,.savedRoute button{text-decoration:underline;text-underline-offset:3px}
+.passportTools{margin-bottom:12px}
+.passportTools button,.savedRoute button{min-height:44px;text-align:left}
+.passportTools [data-act=clearPassport],.savedRoute button:last-child{color:#953818}
+.savedRoute{padding-block:8px;border-top:1px solid #d7ded6}
+button.danger{background:#922e14;color:white;border-color:#922e14}
+aside:not(:empty){pointer-events:none;max-width:90vw;width:max-content;bottom:88px}
+footer{padding-bottom:115px}
+@media(max-width:650px){
+ .shortcuts button,.tools button,.tools select,nav button,.menu{min-height:44px}
+ .tools{width:100%}
+ .tools select{flex:1;min-width:104px}
+ #guide .tripLinks{gap:5px 14px}
+ #guide .tripLinks .tourLink{font-size:13px}
+ .hero section{padding-top:139px}
+ .hero:has(.menu[aria-expanded=true]) section,body:has(.menu[aria-expanded=true]) .hero section{padding-top:208px}
+ .narrow .menu[aria-expanded=true]+nav{position:relative}
+ .narrow .lead{padding:20px}
+ .lead h1{margin:7px 0}
+ .lead p{font-size:14px}
+ input,select,dialog input{font-size:16px}
+ .passportTools{gap:6px}
+ .passportTools button{font-size:14px}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}

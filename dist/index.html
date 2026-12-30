@@ -8,24 +8,33 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<a class="skip" href="#mainContent">Skip to content</a>
 <div class="preview">Delhi NCR · Static network · <a href="#sources" id="sourceLink">Sources &amp; limitations</a></div>
 <header></header>
-<main></main>
+<main id="mainContent" tabindex="-1"></main>
 <footer id="sources">
+  <details class="privacy" id="privacy">
+    <summary>Privacy, data controls &amp; contact</summary>
+    <p>MetroMitra is an independent travel guide. You can plan a journey without signing in or sharing GPS coordinates. Searches and fare calculations run in your browser.</p>
+    <p><b>On this device</b> · Saved places, visits and routes stay in this browser profile until removed or cleared. Other people using the same profile can see them. Open <a href="#Passport">Passport</a> to remove saves or clear all. There is no account backup.</p>
+    <p><b>Hosting</b> · Netlify serves the site and its badge. It can receive your IP address, request details and device information. Loading a place photo requests its file from the host. See <a href="https://www.netlify.com/privacy/" target="_blank" rel="noopener noreferrer">Netlify privacy</a>.</p>
+    <p><b>When you choose to share</b> · Route links contain both stations and your routing preference. External maps and searches may receive a place, station, gate or coordinates. Calls open a supported dialler. Copies go to your clipboard. Clearing Passport cannot erase browser history, shared links or external records.</p>
+    <p><b>Contact</b> · <a href="https://github.com/hysunnymishra/MetroMitra/issues" target="_blank" rel="noopener noreferrer">Report an issue or request private contact</a>. GitHub issues are public. Do not post personal details, trips or security reports there. See <a href="https://github.com/hysunnymishra/MetroMitra/security/policy" target="_blank" rel="noopener noreferrer">security reporting</a>.</p>
+  </details>
   <section class="support">
     <div><h3>Support MetroMitra</h3>Help more people discover the project.</div>
     <div class="row wrap">
       <a class="supportLink" href="https://github.com/hysunnymishra/MetroMitra" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3 6.4 7 .9-5 5 1.2 7-6.2-3.4-6.2 3.4 1.2-7-5-5 7-.9Z"/></svg> Star on GitHub</a>
-      <!-- coffee:start --><a class="supportLink coffee" href="https://www.buymeacoffee.com/imsunnymishra" target="_blank" rel="noopener noreferrer"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" width="217" height="60" referrerpolicy="no-referrer"></a><!-- coffee:end -->
+      <!-- coffee:start --><a class="supportLink coffee" href="https://www.buymeacoffee.com/imsunnymishra" target="_blank" rel="noopener noreferrer"><img src="coffee-yellow.png" alt="Buy Me a Coffee" width="217" height="60" referrerpolicy="no-referrer"></a><!-- coffee:end -->
     </div>
   </section>
   <b>MetroMitra · Delhi NCR</b> · Network reviewed 29 December 2026
   <p>274 distinct station choices. Interchanges share a search result. This independent guide combines operator records and secondary station lists. Check current service, platform signs, closures and fares before travelling. Photos show the locations at the time they were taken.</p>
   <div class="row wrap">
-    <a href="https://delhimetrorail.com/pages/en/present-network" target="_blank" rel="noopener">DMRC network ↗</a>
-    <a href="https://www.nmrcnoida.com/StationList" target="_blank" rel="noopener">Noida Metro ↗</a>
-    <a href="https://backend.delhimetrorail.com/documents/3749/Updated_Policy_for_Hiring_Rapid_Metro_Premises_for_Film_Shooting_1.pdf" target="_blank" rel="noopener">Rapid Metro ↗</a>
-    <a href="https://metrodelhi.org/" target="_blank" rel="noopener">Independent line guides ↗</a>
+    <a href="https://delhimetrorail.com/pages/en/present-network" target="_blank" rel="noopener noreferrer">DMRC network ↗</a>
+    <a href="https://www.nmrcnoida.com/StationList" target="_blank" rel="noopener noreferrer">Noida Metro ↗</a>
+    <a href="https://backend.delhimetrorail.com/documents/3749/Updated_Policy_for_Hiring_Rapid_Metro_Premises_for_Film_Shooting_1.pdf" target="_blank" rel="noopener noreferrer">Rapid Metro ↗</a>
+    <a href="https://metrodelhi.org/" target="_blank" rel="noopener noreferrer">Independent line guides ↗</a>
   </div>
   <p>Local directory © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a> · <a href="directory.mjs" download>Download directory data</a>. Map snapshot, December 2026. Listings may be incomplete or outdated. No ratings or endorsements.</p>
   <details class="credits">
@@ -36,6 +45,7 @@
 </footer>
 <dialog aria-label="MetroMitra"></dialog>
 <aside role="status"></aside>
+<noscript>Enable JavaScript to search stations and plan routes.</noscript>
 <script type="module" src="app.mjs"></script>
 </body>
 </html>

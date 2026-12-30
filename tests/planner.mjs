@@ -66,10 +66,24 @@ assert.equal(meet('Jor Bagh','Rajiv Chowk')[0].n,meet('Rajiv Chowk','Jor Bagh')[
 const els={},el=q=>els[q]??={close(){},showModal(){},scrollIntoView(){},validity:{valid:true}}
 globalThis.document={querySelector:el}
 globalThis.location={value:'',get hash(){return this.value},set hash(v){this.value='#'+encodeURIComponent(decodeURIComponent(v.replace(/^#/,'')))}}
+globalThis.history={pushState(_state,_title,url){location.hash=url},replaceState(_state,_title,url){location.hash=url}}
 globalThis.window=globalThis
 globalThis.scrollTo=()=>{}
 globalThis.setInterval=()=>{}
 globalThis.localStorage={getItem:()=>null,setItem:()=>{}}
+// Exercise the actual picker callbacks using our test DOM. No network or calls.
+const input=el('dialog input'),options=el('#options')
+input.value=''
+input.focus=()=>{}
+input.removeAttribute=k=>delete input[k]
+input.setAttribute=(k,v)=>input[k]=v
+Object.defineProperty(options,'innerHTML',{
+ set(html){
+   this.children=[...html.matchAll(/data-act="(chooseStation:[^"]+)"/g)].map(([_,action],i)=>({
+     action,id:'result-'+i,setAttribute(k,v){this[k]=v},scrollIntoView(){},click(){return click(action)}
+   }))
+ }
+})
 await import('../dist/app.mjs')
 const click=act=>document.onclick({target:{closest:()=>({dataset:{act}})}})
 for(const [name,expect] of Object.entries({Together:'Meet in the middle',Metro:'Plan a journey','Plan My Day':'Plan my day',Passport:'Travel stamps',Her:'tel:112',Discover:'Explore from Jor Bagh'})){
@@ -111,18 +125,6 @@ location.hash='#Plan%20My%20Day';onhashchange()
 assert(el('main').innerHTML.includes('Walking directions'))
 console.log('Station and place exit matches, walking links and route reset checks passed')
 
-// Exercise the actual picker callbacks using our test DOM. No network or calls.
-const input=el('dialog input'),options=el('#options')
-input.focus=()=>{}
-input.removeAttribute=k=>delete input[k]
-input.setAttribute=(k,v)=>input[k]=v
-Object.defineProperty(options,'innerHTML',{
- set(html){
-   this.children=[...html.matchAll(/data-act="(chooseStation:[^"]+)"/g)].map(([_,action],i)=>({
-     action,id:'result-'+i,setAttribute(k,v){this[k]=v},scrollIntoView(){},click(){return click(action)}
-   }))
- }
-})
 for(const [tab,key,q,expected] of [
  ['Discover','','sec 52','Noida Sector 52'],['Metro','from','pari','Pari Chowk'],
  ['Metro','to','cyber','Cyber City'],['Together','a','huda','Millennium City Centre Gurugram'],
@@ -276,3 +278,24 @@ assert.equal(searchTrips('Gurgaon').length,searchTrips('Gurugram').length)
 assert.equal(searchTrips('Jaipur').length,0)
 assert.equal(searchTrips('Chattarpur')[0].station,'Chhatarpur')
 console.log('City guide station links, photos, saved IDs, search and maps checked')
+
+const {readPassport,validRoute}=await import('../dist/passport.mjs')
+const empty={trips:[],routes:[],saved:[],visited:[]}
+for(const raw of [null,'','null','broken','[]','{"saved":false,"routes":{}}']){
+ assert.deepEqual(readPassport(raw),empty)
+}
+const route=['New Delhi','Saket','Fewest changes']
+const clean=readPassport(JSON.stringify({
+ saved:[0,0,999999,dinner.id,null,'unknown'],trips:[6,6,53],visited:[1,'1',-1],
+ routes:[route,route,[...route,1],['Unknown','Saket','Fewest changes']],extra:true
+}))
+assert.deepEqual(clean,{saved:[0,dinner.id],trips:[6],visited:[1],routes:[route]})
+assert(!validRoute([...route,1]))
+assert(!validRoute(['New Delhi','Saket','invalid']))
+assert(!pageHTML.includes('cdn.buymeacoffee.com'))
+assert(pageHTML.includes('id="privacy"'))
+const config=readFileSync('netlify.toml','utf8')
+assert(config.includes("frame-ancestors 'none'")&&config.includes("base-uri 'none'"))
+assert(!config.match(/script-src [^;]*'unsafe-(inline|eval)'/))
+assert(!pageHTML.match(/<script(?![^>]*src="app.mjs")/))
+console.log('Passport recovery, route validation, privacy notice and deployment policy checked')

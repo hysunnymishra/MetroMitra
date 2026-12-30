@@ -49,3 +49,11 @@ Run `npm run build` with the variable unset to restore the default slot. Review 
 ## Recover from a bad release
 
 Record the failing commit and reproduction steps. If immediate recovery is needed, publish a known-good deploy from the project's deployment history where available. Revert the offending change through a reviewed Git commit so the next build retains the correction. Recheck the signed-out site and the original failure. A hosting rollback does not restore data already cleared from a browser.
+
+## Browser policy checks
+
+The [Netlify headers](../netlify.toml) apply at the edge. The development server does not emulate them. Check the deployed HTML response and the module content types after publishing. Keep scripts local. The public hosting badge uses a same-origin script and an embedded frame. Its inline script is allowed by a specific hash. If the host changes it, review the updated badge before updating the hash. Do not enable unrestricted inline JavaScript to fix a badge error.
+
+Styles permit inline declarations for line colours, hero images and the host badge. Forms are limited to the Netlify badge destination. MetroMitra has no sign-in or payment forms. External navigation, sharing and telephone links are user initiated. Check the browser console for policy violations and confirm that loading the homepage does not fetch a support banner from another origin.
+
+Keep GitHub and Netlify access limited to maintainers, enable strong multifactor authentication, review deployment access and require change review where available. Keep secrets out of the publish directory. Investigate suspicious releases privately, preserve relevant records and follow the [operator checklist](privacy.md).
