@@ -29,6 +29,7 @@ for(const p of catalog){
  if(p.pin)assert(p.pin[0]>28&&p.pin[0]<29&&p.pin[1]>76&&p.pin[1]<78)
 }
 assert.equal(byId.size,catalog.length)
+for(const p of catalog)if(p.photo==null)record(p,'directory:'+p.id,p)
 for(const p of places)record(p,'place:'+p.id,byId.get(p.id))
 for(const p of getaways)record(p,'photo:'+p.photo,byId.get(p.placeId??p.id+101))
 for(const [i,p] of attractions.entries())record(p,'tour:'+i)

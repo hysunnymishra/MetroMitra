@@ -1,3 +1,4 @@
+import {collection,aliases} from './collection.mjs'
 import {places,paths} from './core.mjs'
 import {getaways} from './getaways.mjs'
 import {stationLines} from './network.mjs'
@@ -59,12 +60,15 @@ export const catalog=getaways.map(g=>{
  const name=({2:'Khan Market',7:'Chandni Chowk & Khari Baoli',61:'Nexus Select CityWalk'})[id]||g.name
  return {...base,type:g.type||base.type,id,name,station:g.station,city:g.city,area,category,photo:g.photo,
    desc:desc||base.desc,lines:stationLines[g.station],pin:pins[id]}
-})
+ }).concat(collection.map(p=>({...p,lines:stationLines[p.station]})))
+export const normalizePlace=t=>t.toLowerCase().normalize('NFD').replace(/[^\p{L}\d]/gu,'')
+const terms=new Map(catalog.map(p=>[p.id,[p.name,p.category,p.area,p.city,...aliases[p.id]||[]].map(normalizePlace)]))
+export const matchesPlace=(p,word)=>terms.get(p.id).some(term=>term.includes(word))
 export const byId=new Map(catalog.map(p=>[p.id,p]))
-export const themes=['All','Dates','Nature','Heritage','Food','Art','Shopping','Sports','Museums','Family','Photography']
+export const themes=['All','Dates','Nature','Heritage','Food','Art','Shopping','Sports','Entertainment','Museums','Family','Photography']
 export function matchesTheme(p,t){
- if(t==='Family')return [0,6,13,35,41,68,69,70,93,104,112,113,114,115,116,118,119,120,122].includes(p.id)
- if(t==='Photography')return [0,1,3,5,6,8,9,11,68,86].includes(p.id)
+ if(t==='Family')return ['Park','Garden','Water park','Theme park','Arcade','Planetarium','Science centre'].includes(p.category)||[0,6,13,35,41,68,69,70,93,104,112,113,114,115,116,118,119,120,122].includes(p.id)
+ if(t==='Photography')return ['Fort','Monument','Garden tomb','Stepwell','Archaeological park'].includes(p.category)||[0,1,3,5,6,8,9,11,68,86].includes(p.id)
  if(t==='Museums')return ['Museum','Gallery','Planetarium','Science centre'].includes(p.category)
  if(t==='Dates')return !!p.date
  return t==='All'||p.type===t
@@ -82,10 +86,10 @@ export function schedule(start,theme,limit,hours,selected=[]){
  let used=0
  while(items.length<limit){
   const next=fromStation(start,selected.length?'All':theme)
-   .filter(p=>p.pin&&(!selected.length?!['Stadium','Cricket stadium','Convention centre','Heritage hotel'].includes(p.category):selected.includes(p.id))&&!items.some(x=>x.id===p.id))
+   .filter(p=>(!selected.length?p.pin&&!p.transfer&&!['Nightclub','Bar','Live music','Theatre','Auditorium','Cinema','Stadium','Cricket stadium','Convention centre','Heritage hotel'].includes(p.category):selected.includes(p.id))&&!items.some(x=>x.id===p.id))
    .sort((a,b)=>allowance(a.route)-allowance(b.route))[0]
   if(!next)break
-  const cost=allowance(next.route)+90
+  const cost=allowance(next.route)+(next.transfer?120:90)
   if(used+cost>hours*60)break
   used+=cost
   items.push({...next,used})

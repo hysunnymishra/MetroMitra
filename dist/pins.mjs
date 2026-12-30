@@ -1,3 +1,4 @@
+import {collection} from './collection.mjs'
 // Venue or district centres, never entrance guarantees. Evidence in data/review.json.
 export const pins={"0":[28.593,77.22],
 "1":[28.5893,77.2106],
@@ -50,4 +51,5 @@ export const pins={"0":[28.593,77.22],
 "120":[28.612772, 77.233053],
 "121":[28.6267, 77.2089],
 "122":[28.638855, 77.245812]}
+for(const p of collection)if(p.pin)pins[p.id]=p.pin
 export const mapLink=id=>pins[id]?'https://www.google.com/maps/search/?api=1&query='+pins[id].join(','):null

@@ -248,7 +248,7 @@ await click('saved:13')
 location.hash='Passport';onhashchange()
 assert(el('main').innerHTML.includes('DLF Mall of India'))
 for(const p of catalog){
- assert(p.desc&&p.category&&p.area&&photos[p.photo])
+ assert(p.desc&&p.category&&p.area&&(p.id>=1000||photos[p.photo]))
  if(!p.pin){assert.equal(mapLink(p.id),null);continue}
  assert.equal(new URL(mapLink(p.id)).searchParams.get('query'),p.pin.join(','))
  assert.equal(new URL(walkLink(p)).searchParams.get('destination'),p.pin.join(','))
@@ -287,13 +287,13 @@ console.log('Delhi Tourism station aliases, 45 sights, search and map queries ch
 import { getaways, searchTrips } from '../dist/getaways.mjs'
 assert.deepEqual(new Set(getaways.map(p=>p.city)),new Set(['Delhi','Noida','Gurugram']))
 assert.equal(new Set(getaways.map(p=>p.name)).size,getaways.length)
-const delhi=catalog.filter(p=>p.city==='Delhi')
+const delhi=catalog.filter(p=>p.city==='Delhi'&&p.photo!=null)
 assert.equal(delhi.length,48)
 assert.equal(new Set(delhi.map(p=>p.photo)).size,48)
 assert.deepEqual(delhi.map(p=>p.photo).sort((a,b)=>a-b),photos.map((_,i)=>i).filter(i=>![13,15,16,40,44].includes(i)))
 for(const p of delhi)assert.equal(byId.get(p.id),p)
 location.hash='Delhi';onhashchange()
-assert(el('main').innerHTML.includes('48 places'))
+assert(el('main').innerHTML.includes(catalog.filter(p=>p.city==='Delhi').length+' places'))
 for(const alias of ['Khari Baoli','Delhi Zoo','Gurdwara Bangla Sahib','Nexus Select Citywalk'])assert(searchTrips(alias,'Delhi').length)
 assert.deepEqual(getaways.filter(p=>p.id).map(p=>p.id).sort(),[6,7,8,9])
 for(const p of getaways){
@@ -334,3 +334,28 @@ assert(config.includes("frame-ancestors 'none'")&&config.includes("base-uri 'non
 assert(!config.match(/script-src [^;]*'unsafe-(inline|eval)'/))
 assert(!pageHTML.match(/<script(?![^>]*src="app.mjs")/))
 console.log('Passport recovery, route validation, privacy notice and deployment policy checked')
+
+import {matchesPlace,normalizePlace} from '../dist/catalog.mjs'
+const intake=JSON.parse(readFileSync('data/ncr-review.json'))
+const evidence=JSON.parse(readFileSync('data/review.json'))
+assert.equal(intake.length,251)
+for(const [i,row] of intake.entries()){
+ assert.equal(i+1,row.row)
+ assert.equal(new URL(row.source).protocol,'https:')
+ if(['held','outside'].includes(row.status)){
+  assert.equal(row.placeId,null)
+  assert(!byId.has(i+1000))
+  continue
+ }
+ const p=byId.get(row.placeId)
+ assert(p&&matchesPlace(p,normalizePlace(row.name)),row.name)
+ assert.equal(p.city,locality(p.station))
+ assert.equal(Boolean(evidence[p.id][1]),Boolean(p.pin))
+ if(row.status==='added'){
+  assert.equal(p.id,i+1000)
+  assert.equal(exitFor(p),null)
+  assert.equal(schedule(p.station,'All',1,3,[p.id])[0].id,p.id)
+ }
+}
+assert.equal(intake.filter(r=>r.status==='added').length,172)
+console.log('All 251 source rows, search aliases, station cities and manual plans checked')

@@ -432,3 +432,17 @@ dialog{overscroll-behavior:contain}
 .duo summary{font-weight:bold}
 .delhiGuide{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;margin-bottom:24px;padding:12px 18px;border-radius:14px;background:#e5eee5;color:#134b39;font-weight:600;text-decoration:none}
 .delhiGuide:hover{background:#d7e6d7}
+
+/* Directory entries without a licensed photograph */
+.curated .directoryPick{background:var(--paper,#fffdf8);border:1px solid var(--rule);border-radius:18px;position:relative}
+.curated .directoryPick>.lineInfo{margin:16px 64px 0 16px;min-height:32px;flex-wrap:wrap}
+.curated .directoryPick .card{padding-top:10px;overflow-wrap:anywhere}
+.curated .directoryPick .card small{font-size:12px;line-height:1.5}
+.curated .directoryPick .cardActions{min-height:48px;gap:6px}
+.visit:has(>div:last-child:empty){grid-template-columns:1fr}
+.visit>div:last-child:empty{display:none}
+.cityGuide .latest{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:10px 16px;border-radius:15px;background:#e5eee5;color:#134b39;text-decoration:none;font-weight:600}
+.cityGuide .latest[href="#Getaways"]{background:#164b3d;color:white}
+.tripStation .directoryPick .lineInfo{display:none}
+.tripStation .directoryPick .card{padding-top:18px}
+.tripStation .directoryPick .card small{display:block;padding-right:48px;min-height:32px}

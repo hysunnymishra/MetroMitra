@@ -1,3 +1,4 @@
+import {normalizePlace,matchesPlace} from './catalog.mjs'
 import {readPassport,storageKey,validRoute,validPlace,modes as preferences} from './passport.mjs'
 import {cities,searchTrips} from './getaways.mjs'
 import {sourceURL,groups,attractions,findSights} from './tourism.mjs'
@@ -42,7 +43,7 @@ function clearPassport(){
 }
 function notice(t){$('aside').textContent=t;clearTimeout(timer);timer=setTimeout(()=>$('aside').textContent='',2600)}
 function page(){
- if(location.hash==='#Delhi')return 'Getaways'
+ if(['#Delhi','#New'].includes(location.hash))return 'Getaways'
  if(location.hash.startsWith('#Together?'))return 'Together'
  if(location.hash.startsWith('#Metro?'))return 'Metro'
  return [...tabs,'Getaways','Tourism'].find(x=>encodeURIComponent(x)===location.hash.slice(1))||tabs[0]
@@ -77,15 +78,14 @@ function mapAction(p){
  return link?'<a href="'+link+'" target="_blank" rel="noopener noreferrer" aria-label="Open '+p.name+' area in Google Maps">Map ↗</a>':'<small>Pin pending review</small>'
 }
 function addAction(p){
- if(!p.pin)return ''
  const added=db.picks.includes(p.id)
  return btn(added?'✓ In my day':'+ Add to day','add:'+p.id,'text',(added?'Remove from day · ':'Add to day · ')+p.name)
 }
 function cards(list){
  return '<div class="grid curated">'+list.map(p=>{
   const saved=db.saved.includes(p.id)
-  return '<article class="picture">'+photo(p)+
-   btn('<small>'+p.category+' · '+p.area+', '+p.city+'</small><h3>'+p.name+'</h3><div class="sub">'+icon('train')+' '+p.station+'</div><span class="blurb">'+p.desc+'</span>','place:'+p.id,'card')+
+  return (p.photo==null?'<article class="picture directoryPick"><div class="lineInfo">'+lineInfo(p.station)+'</div>':'<article class="picture">'+photo(p))+
+   btn('<small>'+p.category+' · '+p.area+', '+p.city+'</small><h3>'+p.name+'</h3><div class="sub">'+icon('train')+' '+p.station+(p.transfer?' · Plan an onward ride':'')+'</div><span class="blurb">'+p.desc+'</span>','place:'+p.id,'card')+
    btn(icon('save'),'saved:'+p.id,'save '+(saved?'saved':''),(saved?'Unsave ':'Save ')+p.name)+
    '<div class="row between cardActions">'+mapAction(p)+addAction(p)+'</div></article>'
  }).join('')+'</div>'
@@ -98,21 +98,22 @@ function banner(title,line){
 const tripFilters={query:'',city:'All',line:'All',theme:'All',category:'All',limit:6}
 function tripResults(){
  const {city,line,theme,category,query,limit}=tripFilters
+ const word=normalizePlace(query)
  const photos=new Set(searchTrips(query).map(p=>p.photo))
  const stationHits=new Set(query.trim()?searchStations(query):[])
- const list=catalog.filter(p=>(city==='All'||city===p.city)&&(line==='All'||p.lines.includes(line))&&
+ const list=catalog.filter(p=>(location.hash!=='#New'||p.id>=1000)&&(city==='All'||city===p.city)&&(line==='All'||p.lines.includes(line))&&
   (category==='All'||p.category===category)&&matchesTheme(p,theme)&&
-  (photos.has(p.photo)||p.area.toLowerCase().includes(query.trim().toLowerCase())||
-  stationHits.has(p.station)))
- return '<p role="status">'+(list.length?list.length+' places · Grouped by station':'No matches. Try another line or clear filters.')+'</p>'+
+  (photos.has(p.photo)||matchesPlace(p,word)||
+  stationHits.has(p.station))).sort((a,b)=>Number(normalizePlace(b.name)===word)-Number(normalizePlace(a.name)===word))
+ return '<p role="status">'+(list.length?list.length+(list.length===1?' place':' places')+' · Grouped by station':'No matches. Try another line or clear filters.')+'</p>'+
   [...new Set(list.slice(0,limit).map(p=>p.station))].map(n=>'<div class="tripStation" data-count="'+list.slice(0,limit).filter(p=>p.station===n).length+'"><div class="row wrap between"><div><h2>'+n+'</h2><div class="lineInfo">'+lineInfo(n)+'</div></div>'+btn('Plan route','tourRoute:'+n)+'</div>'+cards(list.slice(0,limit).filter(p=>p.station===n))+'</div>').join('')+
   (list.length>limit?btn('More places','moreTrips','expand'):'')
 }
 function trips(){
  const field=(key,label,values)=>'<label>'+label+select('browse-'+key,values,tripFilters[key],label)+'</label>'
- return '<div class="cityGuide"><h1>Places by station</h1><p class="sub">Choose a city or search by place and station. Confirm visitor access before travelling.</p><input id="tripQuery" type="search" placeholder="Search stations or places" aria-label="Search stations or places" maxlength="80">'+
+ return '<div class="cityGuide"><h1>Places by station</h1><p class="sub">Search by name, area or station. Stations are suggested connections. Check entry and hours before leaving.</p><input id="tripQuery" type="search" placeholder="Search stations or places" aria-label="Search stations or places" maxlength="80">'+
  '<div class="fields">'+field('city','City',['All',...cities])+field('line','Metro line',['All',...new Set(catalog.flatMap(p=>p.lines).sort())])+field('category','Category',['All',...new Set(catalog.map(p=>p.category).sort())])+field('theme','Experience',themes)+
- btn('Clear filters','resetTrips','text')+(db.picks.length?btn('My day ('+db.picks.length+')','nav:Plan My Day','primary'):'')+'</div><div id="tripResults">'+tripResults()+'</div></div>'
+ (location.hash==='#New'?'<a class="latest" href="#Getaways">New places only ×</a>':'<a class="latest" href="#New">New places</a>')+btn('Clear filters','resetTrips','text')+(db.picks.length?btn('My day ('+db.picks.length+')','nav:Plan My Day','primary'):'')+'</div><div id="tripResults">'+tripResults()+'</div></div>'
 }
 function tourismLink(station){
  const count=groups.find(g=>g.station===station)?.sights.length
@@ -161,11 +162,11 @@ function home(){
  <p>Find a route, a place to visit or an exit guide.</p>
  <div class="field">${icon('pin')}${btn('Search stations or places…','choose','','Search stations and places')}${btn(icon('arrow'),'choose:guide','primary','Open search')}</div>
  <div class="shortcuts">${btn(icon('train')+'Plan route','nav:Metro','routeFirst')}${btn(icon('Dates')+'Date spots','quick:Dates')}${btn(icon('pin')+'All places','openTrips')}</div></section></div><div class="covercredit">${photoCredit(13)}</div><div class="covercredit mobileCredit">${photoCredit(6)}</div>
- <section class="content" id="guide"><a class="delhiGuide" href="#Delhi"><span>Explore Delhi · 48 places with photos</span> ${icon('arrow')}</a><div class="row between heading"><div><div class="eyebrow">${locality(s.station)} · Station guide</div>
+ <section class="content" id="guide"><a class="delhiGuide" href="#Delhi"><span>Explore Delhi · ${catalog.filter(p=>p.city==='Delhi').length} places</span> ${icon('arrow')}</a><div class="row between heading"><div><div class="eyebrow">${locality(s.station)} · Station guide</div>
  <h2>Explore from ${s.station}</h2><div class="lineInfo">${lineInfo(s.station)}</div></div>
  <div class="row wrap tools">${btn('Plan route here','tourRoute:'+s.station,'primary')}${btn('Change station '+icon('down'),'choose:guide')}${select('range',range,s.range==='All'?range[0]:s.range,'Distance')}</div></div>
  <div class="filters">${types.map((t,i)=>btn(icon(t)+['All places','Date spots','Nature','Heritage','Food trails','Art','Shopping','Sports'][i],'filter:'+t,t===s.filter?'active':'')).join('')}</div>
- ${here.length?cards(here):s.range==='Farther'?'':'<p>No matching picks for this station.</p>'}
+ ${here.length?cards(here.slice(0,s.limit))+(here.length>s.limit?btn('More at this station','more','expand'):''):s.range==='Farther'?'':'<p>No matching picks for this station.</p>'}
  ${s.range==='At station'?'':'<h2>Beyond this station</h2><p class="sub">Nearby includes up to two metro stops or walking transfers. Final walks are separate. Gate suggestions are directional, not live.</p>'+(other.length?cards(other.slice(0,s.limit)):'<p>No matches at this distance.</p>')}
  ${other.length>s.limit?btn('Show more places '+icon('down'),'more','expand'):''}${tourismLink(s.station)}</section>`
 }
@@ -195,10 +196,10 @@ function picker(key='guide'){
    matches=searchStations(input.value)
    let optionsMarkup=matches.map((n,i)=>'<button type="button" role="option" tabindex="-1" aria-selected="false" id="result-'+i+'" class="option" data-act="chooseStation:'+n+'"><span>'+n+'<span class="lineInfo">'+lineInfo(n)+'</span></span>'+icon('arrow')+'</button>').join('')
    const query=input.value.trim().toLowerCase()
-   const normalize=t=>t.toLowerCase().replace(/[^\p{L}\p{M}\d]/gu,'')
+   const normalize=normalizePlace
    const word=normalize(query)
    const hitsByName=new Set(key==='guide'&&word?searchTrips(query,'',true).map(p=>p.photo):[])
-   const results=key==='guide'&&word?catalog.filter(p=>hitsByName.has(p.photo)||normalize(p.name).includes(word)||normalize(p.area).includes(word)):[]
+   const results=key==='guide'&&word?catalog.filter(p=>hitsByName.has(p.photo)||matchesPlace(p,word)):[]
    if(results.length>=1&&matches.length===1&&normalize(matches[0])!==word&&normalize(results[0].name).endsWith(word)&&word.length>=5){
     matches=[]
     optionsMarkup=''
@@ -249,7 +250,7 @@ function detail(id){
  if(!p)return
  modal.innerHTML=closeBar(p.name)+photo(p,true)+'<small>'+p.category+' · '+p.area+', '+p.city+'</small><p>'+p.desc+'</p>'+
   '<div class="lineInfo">'+lineInfo(p.station)+'</div>'+gateGuide(p)+
-  '<p class="sub">'+(p.pin?'Approximate area pin. Confirm the visitor entrance.':'Location pin awaiting verification.')+' Check access and hours before leaving.</p>'+
+  '<p class="sub">'+(p.transfer?'Plan an onward ride. ':'')+(p.pin?'Approximate area pin. Confirm the visitor entrance.':'Location pin awaiting verification.')+' Check access and hours before leaving.</p>'+
   '<div class="row wrap">'+btn('Metro route','route:'+id,'primary')+mapAction(p)+btn(db.saved.includes(id)?'Unsave':'Save place','saved:'+id)+addAction(p)+btn('Share place','sharePlace:'+id)+
   btn(db.visited.includes(id)?'Remove stamp':'Mark visited','visited:'+id)+'</div>'
  modal.scrollTop=0
@@ -304,7 +305,7 @@ function restore([from,to,mode]){
  Object.assign(s,{from,to,mode,cost:'',destinationId:undefined})
 }
 function openLink(){
- if(location.hash==='#Delhi')Object.assign(tripFilters,{city:'Delhi',query:'',category:'All',theme:'All',line:'All',limit:6})
+ if(['#Delhi','#Getaways','#New'].includes(location.hash))Object.assign(tripFilters,{city:location.hash==='#Delhi'?'Delhi':'All',query:'',category:'All',theme:'All',line:'All',limit:6})
  if(location.hash.startsWith('#Together?')){
   const params=new URLSearchParams(location.hash.split('?')[1])
   const [a,b,n]=['a','b','meet'].map(k=>params.get(k))
@@ -376,10 +377,10 @@ function day(){
  '<label>Budget goal ₹<input id="goal" type="number" min="0" max="100000" step="1" value="'+(s.goal??'')+'" placeholder="Optional"></label>'+
  (custom?'':'<label>Up to'+select('visits',['2','3','4','5','6','8'],s.visits,'Places')+'</label><label>Interest'+select('interest',themes,s.interest,'Interest')+'</label>')+
  '</div><div class="row wrap">'+btn('Choose places','openTrips','primary')+db.picks.map(id=>btn(venue(id).name+' ×','add:'+id,'','Remove '+venue(id).name)).join('')+'</div></div>'+
- '<div class="row wrap between"><h2>'+items.length+' stops · '+(items.at(-1)?.used||0)+' min planned</h2><div class="row wrap">'+(items.length?btn(db.plan?'Update saved day':'Save itinerary','savePlan','primary')+btn('Share itinerary','sharePlan'):'')+'</div></div>'+
+ '<div class="row wrap between"><h2>'+items.length+(items.length===1?' stop · ':' stops · ')+(items.at(-1)?.used||0)+' min planned</h2><div class="row wrap">'+(items.length?btn(db.plan?'Update saved day':'Save itinerary','savePlan','primary')+btn('Share itinerary','sharePlan'):'')+'</div></div>'+
  '<p id="goalHint" role="status">'+goalText(items.length)+'</p>'+
- '<details class="panel"><summary>How time is estimated</summary>Allow 60 minutes per visit, 30 minutes for getting to and from the venue, 3 minutes per rail stop, 7 per change and 12 per walking transfer. These are planning buffers. Actual walks, waiting, opening hours and your return trip are not calculated.</details>'+
- (omitted.length?'<p role="status">Left out · '+omitted.map(p=>p.name+(p.pin?' (increase duration)':' (pin pending review)')).join(', ')+'</p>':'')+
+ '<details class="panel"><summary>How time is estimated</summary>Allow 60 minutes per visit, 30 minutes for getting to and from the venue, 3 minutes per rail stop, 7 per change and 12 per walking transfer. An onward ride adds 30 minutes. These are planning buffers. Actual walks, waiting, opening hours and your return trip are not calculated.</details>'+
+ (omitted.length?'<p role="status">Left out · '+omitted.map(p=>p.name+' (increase duration)').join(', ')+'</p>':'')+
  '<div class="timeline">'+items.map((p,i)=>'<div class="panel visit"><div><small>Stop '+(i+1)+' · '+p.station+'</small><h2>'+p.name+'</h2>'+trip(p.route)+
  '<details><summary>Last mile</summary>'+gateGuide(p)+'</details><div class="row wrap">'+btn('View place','place:'+p.id,'primary')+mapAction(p)+'</div></div><div>'+photo(p,true)+'</div></div>').join('')+'</div>'+(items.length?'':'<p>Try more time, a closer start or another interest.</p>')
 }
@@ -512,7 +513,7 @@ document.onclick=async e=>{
   s.station=db.plan.start;s.hours=String(db.plan.hours);s.goal=db.plan.budget
   db.picks=[...db.plan.ids];persist();return go('Plan My Day')
  }
- if(k==='sharePlan')return share('MetroMitra · From '+s.station+' · '+s.hours+' h'+(s.goal!=null?' · Budget goal ₹'+s.goal:'')+'\n'+proposed().map(p=>p.name+' via '+p.station+' '+mapLink(p.id)).join('\n'))
+ if(k==='sharePlan')return share('MetroMitra · From '+s.station+' · '+s.hours+' h'+(s.goal!=null?' · Budget goal ₹'+s.goal:'')+'\n'+proposed().map(p=>p.name+' via '+p.station+' '+(mapLink(p.id)||'(pin pending review)')).join('\n'))
  if(k==='resetTrips'){history.replaceState(null,'','#Getaways');Object.assign(tripFilters,{city:'All',line:'All',theme:'All',category:'All',query:'',limit:6});return render()}
  if(k==='moreTrips'){tripFilters.limit+=6;$('#tripResults').innerHTML=tripResults();return}
  if(k==='drop'&&s.friends[id]){s.friends.splice(id,1);s.pick='';return render()}
@@ -651,7 +652,7 @@ document.onchange=e=>{
  if(['from','to','a','b','station'].includes(k))return changeStation(k,e.target.value)
  if(k.startsWith('browse-')){
   const key=k.slice(7)
-  if(['city','line','category','theme'].includes(key)){if(key==='city')history.replaceState(null,'',e.target.value==='Delhi'?'#Delhi':'#Getaways');tripFilters[key]=e.target.value;tripFilters.limit=6;$('#tripResults').innerHTML=tripResults()}
+  if(['city','line','category','theme'].includes(key)){if(key==='city'&&location.hash!=='#New')history.replaceState(null,'',e.target.value==='Delhi'?'#Delhi':'#Getaways');tripFilters[key]=e.target.value;tripFilters.limit=6;$('#tripResults').innerHTML=tripResults()}
   return
  }
  const choices={hours:['3','4','6','8','10','12'],range:['All distances','At station','Nearby','Farther'],visits:['2','3','4','5','6','8'],interest:themes}

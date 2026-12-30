@@ -14,6 +14,7 @@ const suggestions = [
 
 export function exitFor(p) {
   const {station,name}=p
+  if(p.id>=1000)return null
   const entry = suggestions.find(([stop,place]) => stop === station && place === name)
   if (!entry) {
     const place=places.find(p=>p.name===name&&p.station===station)
