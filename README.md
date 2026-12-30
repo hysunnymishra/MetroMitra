@@ -64,4 +64,5 @@ Open [localhost:8080](http://127.0.0.1:8080/). The server binds to the loopback 
 
 The local directory includes © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). [Download the directory](dist/directory.mjs). Photographs carry individual credits and licences in the [photo catalogue](dist/photos.mjs). See [data maintenance](docs/data.md) for provenance and update procedures.
 
-[Report a problem](https://github.com/hysunnymishra/MetroMitra/issues) · [Buy Sunny a Coffee](https://www.buymeacoffee.com/imsunnymishra)
+[Report a problem](https://github.com/hysunnymishra/MetroMitra/issues) · [Buy Sunny a Coffee](https://www.buymeacoffee.com/imsunnymishra) 
+Cloudflare deployment configuration updated.
