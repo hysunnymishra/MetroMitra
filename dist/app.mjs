@@ -1,7 +1,7 @@
-import {article,getaways,searchTrips} from './getaways.mjs'
+import {cities,getaways,searchTrips} from './getaways.mjs'
 import {sourceURL,groups,attractions,findSights} from './tourism.mjs'
 import {categories,around,nearest,points,km} from './local.mjs'
-import {nearbyLink,locality,stationGuide} from './guide.mjs'
+import {locality,stationGuide} from './guide.mjs'
 import {aquaEstimate,reducedDay,fareSource} from './fares.mjs'
 import {photos,credit} from './photos.mjs'
 import {exitFor,walkLink} from './exits.mjs'
@@ -61,8 +61,15 @@ function venue(id){
  if(typeof id==='number')return places[id]
  return around(s.station).find(p=>p.id===id)||nearest(id)
 }
+const inCity=p=>cities.includes(locality(p.station))
+const localIds=new Map()
+function cityListing(p){
+ if(!localIds.has(p.id))localIds.set(p.id,inCity(nearest(p.id)))
+ return localIds.get(p.id)
+}
 function directory(){
- const all=around(s.station)
+ if(!cities.includes(locality(s.station)))return ''
+ const all=around(s.station).filter(cityListing)
  const rows=all.filter(p=>s.kind==='All'||p.type===s.kind)
  const limit=s.localLimit
  const choices=categories.map(k=>btn(k,'kind:'+k,s.kind===k?'active':'')).join('')
@@ -74,41 +81,49 @@ function directory(){
  ${rows.length>limit?btn('Show more nearby','localMore','expand'):''}</div>`
 }
 function banner(title,line){
- const id=({'Together':0,'Metro':13,'Plan My Day':9,'Passport':4,'Tourism':9,'Getaways':6})[page()]
+ const id=({'Together':0,'Metro':13,'Plan My Day':9,'Passport':4,'Tourism':9})[page()]
  return `<div class="lead" style="--cover:url(${photos[id].src})"><div class="eyebrow">Delhi NCR · ${page()}</div><h1>${title}</h1><p>${line}</p></div>${photoCredit(id)}`
 }
-const tripFilters={query:'',region:'',theme:''}
+const tripFilters={query:'',city:''}
 function tripCard(p){
- const saved=db.trips.includes(p.id)
+ const saved=p.id?db.trips.includes(p.id):db.saved.includes(p.placeId)
+ const action=p.id?'saveTrip:'+p.id:'saved:'+p.placeId
  return `<article class="tripCard">
-   <div class="eyebrow">#${p.id} · ${p.theme}</div>
+   <img loading="lazy" src="${photos[p.photo].src}" alt="${photos[p.photo].alt}">
+   ${photoCredit(p.photo)}
    <h3>${p.name}</h3>
-   <strong>${p.region}</strong>
-   <p>${p.highlight}</p>
-   ${p.station?btn(p.station+' station →','guide:'+p.station,'text'):''}
+   ${p.onward?'<span class="sub">Onward ride needed</span>':''}
    <div class="row between">
      <a href="${p.map}" target="_blank" rel="noopener noreferrer" aria-label="Find ${p.name} on Google Maps">Map ↗</a>
-     <button data-act="saveTrip:${p.id}" aria-pressed="${saved}" aria-label="Save ${p.name} to Passport">${saved?'✓ Saved':'Save'}</button>
+     <button data-act="${action}" aria-pressed="${saved}" aria-label="Save ${p.name} to Passport">${saved?'✓ Saved':'Save'}</button>
    </div>
  </article>`
 }
+function stationCards(list){
+ const groups=new Map()
+ for(const p of list){
+   if(!groups.has(p.station))groups.set(p.station,[])
+   groups.get(p.station).push(p)
+ }
+ return [...groups].map(([station,picks])=>`<div class="tripStation" data-count="${picks.length}">
+   <div class="row wrap between"><div><small>${locality(station)}</small>
+   <h2>${station}</h2><div class="lineInfo">${lineInfo(station)}</div></div>
+   ${btn('Plan route','tourRoute:'+station,'primary','Plan route to '+station)}</div>
+   <div class="tripGrid">${picks.map(tripCard).join('')}</div></div>`).join('')
+}
 function tripResults(){
- const {query,region,theme}=tripFilters
- const list=searchTrips(query,region,theme)
- return `<p role="status">${list.length?list.length+' of '+getaways.length+' destinations':'No matches. Try another name or clear the filters.'}</p>
- <div class="tripGrid">${list.map(tripCard).join('')}</div>`
+ return stationCards(searchTrips(tripFilters.query,tripFilters.city))||
+   '<p role="status">No matches. Try another place or station.</p>'
 }
 function trips(){
- const filter=(key,label)=>`<select id="trip-${key}" aria-label="${label}"><option value="">${label}</option>${[...new Set(getaways.map(p=>p[key]))].sort().map(v=>'<option '+(v===tripFilters[key]?'selected':'')+'>'+v+'</option>').join('')}</select>`
- return banner('Getaways from Delhi','Find a trip and save it to your Passport.')+
- `<div class="row wrap tripLinks">${btn('← Discover','nav:Discover')}${btn('Saved trips','nav:Passport')}${btn('Delhi by metro','tour:')}</div>
- <p>Explore ${getaways.length} destinations from <a href="${article}" target="_blank" rel="noopener noreferrer">Incredible India ↗</a>. The original list skips #53. Most trips require travel beyond the metro. Check access and onward transport before leaving.</p>
- <div class="tripTools"><input id="tripQuery" type="search" placeholder="Search places or interests" aria-label="Search getaways" maxlength="80">${filter('region','All regions')}${filter('theme','All interests')}${btn('Reset','resetTrips')}</div>
- <div id="tripResults">${tripResults()}</div>`
+ return `<div class="cityGuide"><h1>Places by station</h1>
+ <div class="tripTools"><input id="tripQuery" type="search" placeholder="Search stations or places" aria-label="Search stations or places" maxlength="80">
+ <select id="trip-city" aria-label="City"><option value="">All cities</option>${cities.map(c=>'<option '+(c===tripFilters.city?'selected':'')+'>'+c+'</option>').join('')}</select></div>
+ <div id="tripResults">${tripResults()}</div></div>`
 }
 function tourismLink(station){
  const count=groups.find(g=>g.station===station)?.sights.length
- return '<div class="row wrap tripLinks">'+btn(count?'Delhi Tourism · '+count+' '+(count===1?'sight':'sights')+' →':'Delhi Tourism itinerary →','tour:'+(count?station:''),'tourLink')+btn('Getaways from Delhi →','openTrips','tourLink')+'</div>'
+ return '<div class="row wrap tripLinks">'+btn(count?'Delhi Tourism · '+count+' '+(count===1?'sight':'sights')+' →':'Delhi Tourism itinerary →','tour:'+(count?station:''),'tourLink')+btn('Places by station →','openTrips','tourLink')+'</div>'
 }
 
 function tourList(query){
@@ -136,18 +151,19 @@ function tourism(){
  return banner('Delhi by metro',groups.length+' stations · '+attractions.length+' sights')+
  `<div class="tour">
  <p>Station suggestions from <a href="${sourceURL}" target="_blank" rel="noopener">Delhi Tourism ↗</a>. A closer stop may exist. Check the onward journey and visitor access before you leave.</p>
- <div class="row wrap">${btn('← Discover','nav:Discover')}${btn('Getaways','openTrips')}<a href="https://www.delhitourism.gov.in/transport/metro_rail.html" target="_blank" rel="noopener">Metro information ↗</a></div>
+ <div class="row wrap">${btn('← Discover','nav:Discover')}${btn('Places by station','openTrips')}<a href="https://www.delhitourism.gov.in/transport/metro_rail.html" target="_blank" rel="noopener">Metro information ↗</a></div>
  <div class="row tourSearch"><input type="search" aria-label="Search the Delhi Tourism itinerary" placeholder="Station or sight" maxlength="80" id="tourSearch">${btn('Show all','tourClear')}</div>
  <div id="tourResults">${tourList(tourQuery)}</div></div>`
 }
 
 function home(){
  const range=['All distances','At station','Nearby','Farther']
- const list=discover(s.station,s.filter,s.range==='At station'?'All':s.range)
+ const list=discover(s.station,s.filter,s.range==='At station'?'All':s.range).filter(inCity)
  const here=list.filter(p=>!p.route.legs.length)
  const other=s.range==='At station'?[]:list.filter(p=>p.route.legs.length)
+ const extra=getaways.filter(p=>p.id&&p.station===s.station&&s.range!=='Farther'&&
+   (s.filter==='All'||s.filter===([6,9].includes(p.id)?'Nature':'Heritage')))
  const guideURL=stationGuide(s.station)
- const links=['Attractions','Parks','Cafés','Restaurants','Hotels','Markets','Museums'].map(kind=>'<a target="_blank" rel="noopener" href="'+nearbyLink(s.station,kind)+'">'+kind+' ↗</a>').join('')
  return `<div class="hero"><section>
  <div class="eyebrow">Delhi NCR · Metro guide</div><h1>Explore Delhi NCR<br><i>by metro.</i></h1>
  <p>Find a place to visit and the exit to take.</p>
@@ -158,10 +174,11 @@ function home(){
  <div class="row wrap tools">${btn('Change station '+icon('down'),'choose:guide')}${s.area==='near'?'':select('range',range,s.range==='All'?range[0]:s.range,'Distance')}</div></div>
  ${tourismLink(s.station)}
  <div class="switcher">${btn('Station picks','tab:picks',s.area==='near'?'':'on')}${btn('Food, hotels & more','tab:near',s.area==='near'?'on':'')}</div>
- ${s.area==='near'?directory():`<div class="filters">${types.map((t,i)=>btn(icon(t)+['All places','Date spots','Nature','Heritage','Food & cafés','Art','Shopping','Sports'][i],'filter:'+t,t===s.filter?'active':'')).join('')}</div>
- ${s.range==='Farther'?'':here.length?cards(here) :'<p>No matching station picks. Browse the local directory below.</p>'}
+ ${s.area==='near'?directory()||'<p>Choose a station in Delhi, Noida or Gurugram.</p>':`<div class="filters">${types.map((t,i)=>btn(icon(t)+['All places','Date spots','Nature','Heritage','Food & cafés','Art','Shopping','Sports'][i],'filter:'+t,t===s.filter?'active':'')).join('')}</div>
+ ${extra.length?'<div class="tripGrid">'+extra.map(tripCard).join('')+'</div>':''}
+ ${s.range==='Farther'?'':here.length?cards(here):extra.length?'':'<p>No matching station picks.</p>'}
  ${s.range!=='Farther'?directory():''}`}
- <div class="local"><b>${icon('pin')} Around ${s.station} on Google Maps</b><div>${links}</div></div>
+
  ${s.area==='near'||s.range==='At station'?'':'<h2>Beyond this station</h2><p class="sub">Nearby includes up to two metro stops or walking transfers. Final walks are separate. Gate suggestions are directional, not live.</p>'+(other.length?cards(other.slice(0,s.limit)):'<p>No matches at this distance.</p>')}
  ${s.area!=='near'&&other.length>s.limit?btn('Show more places '+icon('down'),'more','expand'):''}</section>`
 }
@@ -193,9 +210,9 @@ function picker(key='guide'){
    const query=input.value.trim().toLowerCase()
    const normalize=t=>t.toLowerCase().replace(/[^\p{L}\p{M}\d]/gu,'')
    const word=normalize(query)
-   const results=key==='guide'&&word?places.filter(p=>normalize(p.name).includes(word)):[]
+   const results=key==='guide'&&word?places.filter(p=>inCity(p)&&normalize(p.name).includes(word)):[]
    if(key==='guide'&&word.length>=3){
-    const localHits=[...points.values()].filter(p=>normalize(p.name).includes(word)).sort((a,b)=>normalize(a.name).indexOf(word)-normalize(b.name).indexOf(word)).slice(0,24)
+    const localHits=[...points.values()].filter(p=>normalize(p.name).includes(word)&&cityListing(p)).sort((a,b)=>normalize(a.name).indexOf(word)-normalize(b.name).indexOf(word)).slice(0,24)
     const existing=new Set(results.map(p=>normalize(p.name)))
     results.push(...localHits.filter(p=>!existing.has(normalize(p.name))).map(p=>nearest(p.id)))
    }
@@ -208,8 +225,8 @@ function picker(key='guide'){
      matches=matches.concat(results)
    }
    if(key==='guide'&&word.length>=3){
-     for(const hit of searchTrips(query,'','',true)){
-       optionsMarkup+='<button class="option" role="option" tabindex="-1" id="result-'+matches.length+'" data-act="openTrips:'+hit.id+'"><span>'+hit.name+'<span class="lineInfo">Getaway · '+hit.region+'</span></span>'+icon('arrow')+'</button>'
+     for(const hit of searchTrips(query,'',true).filter(p=>p.id)){
+       optionsMarkup+='<button class="option" role="option" tabindex="-1" id="result-'+matches.length+'" data-act="openTrips:'+hit.id+'"><span>'+hit.name+'<span class="lineInfo">Station guide · '+hit.station+'</span></span>'+icon('arrow')+'</button>'
        matches.push(hit)
      }
      const hits=findSights(query,false)
@@ -348,7 +365,7 @@ function together(){
 function split(){return '<div class="panel"><h3>Split a shared expense</h3><div class="row wrap"><label>Total ₹<input type="number" id="expense" min="0" step=".01" placeholder="Enter amount"></label><label>People<input type="number" min="2" max="100" value="2" id="people"></label></div><h3 id="share" aria-live="polite"></h3></div>'}
 function day(){
  const local=categories.includes(s.interest)&&!types.includes(s.interest)
- const items=local?around(s.station).filter(p=>p.type===s.interest).slice(0,+s.visits):itinerary(s.station,+s.visits,s.interest)
+ const items=local?around(s.station).filter(p=>p.type===s.interest&&cityListing(p)).slice(0,+s.visits):itinerary(s.station,+s.visits,s.interest,inCity)
  return banner('Plan my day','Build a shortlist from your starting station.')+
  tourismLink('')+
  '<div class="panel controls dayControls"><label>Start'+select('station',stations,s.station,'Start')+'</label><label>Places'+select('visits',['2','3','4','5','6','8'],s.visits,'Places')+'</label><label>Interest'+select('interest',[...new Set([...types,...categories])],s.interest,'Interest')+'</label></div>'+
@@ -357,10 +374,10 @@ function day(){
 }
 function passport(){
  const saved=db.saved.map(venue).filter(Boolean),visited=db.visited.map(venue).filter(Boolean)
- const tripsSaved=getaways.filter(p=>db.trips.includes(p.id))
+ const tripsSaved=getaways.filter(p=>p.id&&db.trips.includes(p.id))
  return banner('My passport','Your collection stays in this browser.')+
- '<div class="stats">'+[[saved.length,'Saved places'],[visited.length,'Visited'],[db.routes.length,'Routes']].map(([n,t])=>'<div><strong>'+n+'</strong>'+t+'</div>').join('')+'</div>'+
- '<h2>Saved getaways</h2>'+(tripsSaved.length?'<div class="tripGrid">'+tripsSaved.map(tripCard).join('')+'</div>':btn('Explore getaways','openTrips'))+
+ '<div class="stats">'+[[saved.length+tripsSaved.length,'Saved places'],[visited.length,'Visited'],[db.routes.length,'Routes']].map(([n,t])=>'<div><strong>'+n+'</strong>'+t+'</div>').join('')+'</div>'+
+ (tripsSaved.length?stationCards(tripsSaved):'')+
  '<div class="panel"><h3>Travel stamps · '+visited.length+'</h3>'+(visited.map(p=>btn(p.name,'place:'+p.id,'stamp')).join(' ')||'<p>Open a place and mark it visited to collect your first stamp.</p>')+'</div>'+
  (db.routes.length?'<div class="panel"><h3>My routes</h3>'+db.routes.map(([a,b,m],i)=>btn(a+' → '+b+' · '+m,'passportRoute:'+i,'text')).join('')+'</div>':'')+
  '<h2>Saved places</h2>'+(saved.length?cards(saved):btn('Explore Delhi NCR','nav:Discover','primary'))
@@ -399,11 +416,9 @@ document.onclick=async e=>{
   button.setAttribute('aria-expanded',button.getAttribute('aria-expanded')==='true'?'false':'true')
   return
  }
- if(k==='openTrips'||k==='resetTrips'){
-   Object.assign(tripFilters,{query:getaways.find(p=>p.id===+v)?.name||'',region:'',theme:''})
-   if(k==='openTrips')return go('Getaways')
-   render()
-   return $('#tripQuery').focus()
+ if(k==='openTrips'){
+   Object.assign(tripFilters,{query:getaways.find(p=>p.id===+v)?.name||'',city:''})
+   return go('Getaways')
  }
  if(k==='saveTrip'){
    const index=db.trips.indexOf(+v)
@@ -473,7 +488,14 @@ document.onclick=async e=>{
  if(k==='saved'||k==='visited'){
  const list=db[k],idx=list.indexOf(placeKey)
  if(idx<0)list.push(placeKey);else list.splice(idx,1)
- persist();if(modal.open)detail(placeKey);else notice(idx<0?'Saved to Passport':'Removed from Passport')
+ persist()
+ if(page()==='Getaways'&&k==='saved'){
+   const button=e.target.closest('button')
+   button.textContent=idx<0?'✓ Saved':'Save'
+   button.setAttribute('aria-pressed',String(idx<0))
+   return
+ }
+ if(modal.open)detail(placeKey);else notice(idx<0?'Saved to Passport':'Removed from Passport')
  }else if(['station','guide','dates','explore'].includes(k)){
  if(v){s.localLimit=8;s.kind='All';s.area='picks';s.station=v;s.filter=k==='dates'?'Dates':'All';s.range='All'}
  if(page()!=='Discover')history.pushState(null,'','#Discover')
@@ -485,8 +507,8 @@ document.onclick=async e=>{
  render()
 }
 document.onchange=e=>{
- if(['trip-region','trip-theme'].includes(e.target.id)){
-   tripFilters[e.target.id.slice(5)]=e.target.value
+ if(e.target.id==='trip-city'){
+   tripFilters.city=e.target.value
    $('#tripResults').innerHTML=tripResults()
    return
  }

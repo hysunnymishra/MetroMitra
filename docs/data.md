@@ -64,10 +64,10 @@ Open [Delhi by metro](https://imetromitra.netlify.app/#Tourism) or use Discover 
 
 When refreshing the table, compare each row against the source. Retain source spellings for search and use network names for routing. Pragati Maidan maps to Supreme Court, Qutab Minar to Qutub Minar and Chattarpur to Chhatarpur. Review the group counts in the planner tests and run `npm run build`.
 
-## Getaways from Delhi
+## Places by station
 
-[Incredible India](https://www.incredibleindia.gov.in/en/delhi/delhi/80-places-to-visit-near-delhi) was checked on 30 December 2026. Its numbered list jumps from 52 to 54. [Getaways](../dist/getaways.mjs) uses the published numbers as stable keys for the 79 named destinations. Preserve those keys when updating the list. Check for a new or renumbered item before filling the gap.
+[Places by station](https://imetromitra.netlify.app/#Getaways) groups photographed picks in Delhi, Noida and Gurugram. The existing URL keeps earlier bookmarks working. The [collection](../dist/getaways.mjs) reuses curated place IDs for Passport saves. Four local [Incredible India](https://www.incredibleindia.gov.in/en/delhi/delhi/80-places-to-visit-near-delhi) records retain their original trip IDs, 6–9. Retired trip keys are ignored and must never be reassigned. The former Gurgaon city entry is replaced by specific venues.
 
-[Browse getaways](https://imetromitra.netlify.app/#Getaways) by region or interest. MetroMitra adds short editorial highlights and map searches. The source's distance bands conflict with several individual entries, so the guide omits mileage and travel times. A station link opens a related guide without asserting closest access. Regional trips stay outside route and fare calculations.
+The route button ends at the named station. Allow for [onward travel to Asola Bhatti](https://www.tourmyindia.com/states/delhi/asola-bhatti-wildlife-sanctuary.html). Photo records 41–44 in [photos.mjs](../dist/photos.mjs) link to the originals and licences. The local copies are resized WebP files.
 
-Passport saves getaway numbers in the browser under the separate `trips` array in `mitra1`. These numbers can overlap existing place IDs. Keep them separate when migrating saved data.
+Discover and Plan My Day filter suggestions by station locality. Directory listings use their nearest mapped station as a city proxy. This can be imprecise near municipal boundaries. The transit graph and previously saved places are preserved.

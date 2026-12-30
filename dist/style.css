@@ -284,21 +284,38 @@ body:has(.narrow) nav .active{color:white;background:#173e35;border-color:transp
 .tourGroup li a{flex-shrink:0;padding:12px 0}
 .tourGroup li button.text{display:inline-flex;text-decoration:underline;font-size:14px}
 
-/* Regional getaways */
+/* Places by station */
 .tripLinks{margin-top:18px}
 .tripLinks .tourLink{margin:0}
-.tripTools,.tripGrid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr))}
-.tripTools{grid-template-columns:2fr 1.4fr 1.2fr auto;gap:8px}
-.tripTools>*{min-width:0;font-size:16px}
-.tripCard{background:#fffefa;border:1px solid #deded3;border-radius:20px;padding:21px;display:flex;flex-direction:column;align-items:flex-start}
-.tripCard h3{font:normal 26px/1.15 Georgia,serif;margin:10px 0 6px}
-.tripCard strong{font-size:14px;color:#566e62}
-.tripCard p{flex:1;margin:12px 0;color:#43564f}
-.tripCard .row{width:100%;border-top:1px solid #deded3;padding-top:12px}
+.cityGuide h1{font:normal clamp(32px,5vw,52px)/1.12 Georgia,serif;margin:16px 0 22px}
+.tripTools{display:flex;gap:10px}
+.tripTools input{min-width:0;flex:1;font-size:16px}
+.tripTools select{font-size:16px}
+.tripStation{margin:28px 0;padding-top:20px;border-top:1px solid #d9ded5}
+.tripStation h2{font-size:24px;margin:4px 0}
+.tripGrid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,245px),1fr));margin:16px 0}
+.tripCard{display:flex;flex-direction:column}
+.tripCard>img{width:100%;object-fit:cover;aspect-ratio:1.75}
+.tripCard h3{font-size:18px;margin:6px 15px 10px;line-height:1.25}
+.tripCard .sub{margin:0 15px 10px}
+.tripCard .row{margin-top:auto;padding:0 15px 12px}
 .tripCard a{padding:10px 0}
+.tripCard .photoCredit a{padding:0}
 .tripCard button[aria-pressed=true]{background:#164b3d;color:white}
-@media(max-width:820px){
- .tripTools{grid-template-columns:1fr 1fr}
- .tripTools input,.tripTools button{grid-column:1/-1}
- .tripTools select{padding-inline:6px}
+@media(max-width:510px){.tripTools{flex-direction:column}.tripTools input{width:100%}}
+@media(min-width:660px){
+ #tripResults{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px}
+ #tripResults .tripStation{margin:22px 0 0;padding-top:15px}
+ #tripResults .tripStation:not([data-count="1"]){grid-column:span 2}
+ #tripResults .tripStation>.row{min-height:100px}
+ #tripResults .tripStation>.row>div{flex:1;min-width:145px}
+ #tripResults h2{font-size:21px}
+ #tripResults .primary{padding:10px 12px;font-size:14px}
+ #tripResults .tripGrid{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:0}
+ #tripResults [data-count="1"] .tripGrid{grid-template-columns:1fr}
+}
+@media(min-width:1000px){
+ #tripResults{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #tripResults .tripStation[data-count="3"]{grid-column:span 3}
+ #tripResults [data-count="3"] .tripGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
 }

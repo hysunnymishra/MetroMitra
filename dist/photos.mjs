@@ -41,7 +41,11 @@ export const photos = [
  ["National Charkha Museum", "Sushma_Sharma", 2019, "National_Charkha_mesusum_..jpg", "by-sa/3.0"],
  ["Shanker's International Doll Museum", "Shamikhfaraz", 2009, "ShankarsInternationalDollsMuseum.jpg", "by/3.0"],
  ["Imperial Hotel", "Boris Anthony", 2006, "Imperial_Hotel%2C_Delhi.jpg", "by/2.0"],
- ["Ambience Mall", "Manjeet SIngh", 2014, "Mango_atrium_at_Ambience_Mall%2C_Gurgaon.jpg", "by-sa/4.0"]]
+ ["Ambience Mall", "Manjeet SIngh", 2014, "Mango_atrium_at_Ambience_Mall%2C_Gurgaon.jpg", "by-sa/4.0"],
+ ["Brown hawk-owl at Asola Bhatti Wildlife Sanctuary","Koshy Koshy",2018,"Brown_Hawk_Owl_%2840522136102%29.jpg","by/2.0"],
+ ["Tughlaqabad Fort","Rangan Datta Wiki",2017,"Tuglagbad_Fort_Panorama.jpg","by-sa/4.0"],
+ ["Chhatarpur Temple","Sujit kumar",2006,"Chattarpur_Temple.jpg","by-sa/4.0"],
+ ["Yamuna at Okhla Bird Sanctuary","Amit.pratap1988",2014,"View_of_yamuna_from_okhla_bird_sanctuary.jpg","by-sa/3.0"]]
 ].map(([alt,author,year,file,license],id)=>({
  alt,author,year,src:'photos/'+id+'.webp',
  original:'https://commons.wikimedia.org/wiki/File:'+file,

@@ -82,11 +82,11 @@ export function discover(start,filter='All',range='All'){
    return {...p,station,route:routes[station]}
  }).filter(p=>(filter==='All'||(filter==='Dates'?p.date:p.type===filter))&&(range==='All'||(range==='Nearby')===(p.route.legs.length<=2))).sort((a,b)=>a.route.cost-b.route.cost)
 }
-export function itinerary(start,limit,filter){
+export function itinerary(start,limit,filter,include=()=>true){
  const items=[]
  let current=start
  while(items.length<limit){
-   const p=discover(current,filter).find(p=>!items.some(x=>x.id===p.id))
+   const p=discover(current,filter).find(p=>include(p)&&!items.some(x=>x.id===p.id))
    if(!p)break
    items.push(p)
    current=p.station
