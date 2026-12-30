@@ -1,3 +1,4 @@
+import {article,getaways,searchTrips} from './getaways.mjs'
 import {sourceURL,groups,attractions,findSights} from './tourism.mjs'
 import {categories,around,nearest,points,km} from './local.mjs'
 import {nearbyLink,locality,stationGuide} from './guide.mjs'
@@ -17,11 +18,11 @@ const select=(key,values,val,label)=>values===stations?
 const tabs=['Discover','Together','Metro','Plan My Day','Passport','Her'],types=['All','Dates','Nature','Heritage','Food','Art','Shopping','Sports']
 let s={station:'Jor Bagh',from:'Rajiv Chowk',to:'Jor Bagh',a:'Tughlakabad',b:'Rajiv Chowk',filter:'All',range:'All',visits:'4',interest:'All',mode:'Fewest segments',pick:'',cost:'',count:'2',round:false,kind:'All',localLimit:8}
 s.limit=12;s.reduced=reducedDay();s.card=false
-let db={routes:[],saved:[],visited:[]},timer
+let db={trips:[],routes:[],saved:[],visited:[]},timer
 try{Object.assign(db,JSON.parse(localStorage.getItem('mitra1')))}catch{}
 function persist(){try{localStorage.setItem('mitra1',JSON.stringify(db))}catch{notice('Storage unavailable. Changes last this session.')}}
 function notice(t){$('aside').textContent=t;clearTimeout(timer);timer=setTimeout(()=>$('aside').textContent='',2600)}
-const page=()=>location.hash==='#Tourism'?'Tourism':tabs.find(x=>encodeURIComponent(x)===location.hash.slice(1))||tabs[0]
+const page=()=>location.hash==='#Getaways'?'Getaways':location.hash==='#Tourism'?'Tourism':tabs.find(x=>encodeURIComponent(x)===location.hash.slice(1))||tabs[0]
 function go(name){modal.close();location.hash=name;render();scrollTo(0,0)}
 
 function gateHint(p){
@@ -73,12 +74,41 @@ function directory(){
  ${rows.length>limit?btn('Show more nearby','localMore','expand'):''}</div>`
 }
 function banner(title,line){
- const id=({'Together':0,'Metro':13,'Plan My Day':9,'Passport':4,'Tourism':9})[page()]
+ const id=({'Together':0,'Metro':13,'Plan My Day':9,'Passport':4,'Tourism':9,'Getaways':6})[page()]
  return `<div class="lead" style="--cover:url(${photos[id].src})"><div class="eyebrow">Delhi NCR · ${page()}</div><h1>${title}</h1><p>${line}</p></div>${photoCredit(id)}`
+}
+const tripFilters={query:'',region:'',theme:''}
+function tripCard(p){
+ const saved=db.trips.includes(p.id)
+ return `<article class="tripCard">
+   <div class="eyebrow">#${p.id} · ${p.theme}</div>
+   <h3>${p.name}</h3>
+   <strong>${p.region}</strong>
+   <p>${p.highlight}</p>
+   ${p.station?btn(p.station+' station →','guide:'+p.station,'text'):''}
+   <div class="row between">
+     <a href="${p.map}" target="_blank" rel="noopener noreferrer" aria-label="Find ${p.name} on Google Maps">Map ↗</a>
+     <button data-act="saveTrip:${p.id}" aria-pressed="${saved}" aria-label="Save ${p.name} to Passport">${saved?'✓ Saved':'Save'}</button>
+   </div>
+ </article>`
+}
+function tripResults(){
+ const {query,region,theme}=tripFilters
+ const list=searchTrips(query,region,theme)
+ return `<p role="status">${list.length?list.length+' of '+getaways.length+' destinations':'No matches. Try another name or clear the filters.'}</p>
+ <div class="tripGrid">${list.map(tripCard).join('')}</div>`
+}
+function trips(){
+ const filter=(key,label)=>`<select id="trip-${key}" aria-label="${label}"><option value="">${label}</option>${[...new Set(getaways.map(p=>p[key]))].sort().map(v=>'<option '+(v===tripFilters[key]?'selected':'')+'>'+v+'</option>').join('')}</select>`
+ return banner('Getaways from Delhi','Find a trip and save it to your Passport.')+
+ `<div class="row wrap tripLinks">${btn('← Discover','nav:Discover')}${btn('Saved trips','nav:Passport')}${btn('Delhi by metro','tour:')}</div>
+ <p>Explore ${getaways.length} destinations from <a href="${article}" target="_blank" rel="noopener noreferrer">Incredible India ↗</a>. The original list skips #53. Most trips require travel beyond the metro. Check access and onward transport before leaving.</p>
+ <div class="tripTools"><input id="tripQuery" type="search" placeholder="Search places or interests" aria-label="Search getaways" maxlength="80">${filter('region','All regions')}${filter('theme','All interests')}${btn('Reset','resetTrips')}</div>
+ <div id="tripResults">${tripResults()}</div>`
 }
 function tourismLink(station){
  const count=groups.find(g=>g.station===station)?.sights.length
- return btn(count?'Delhi Tourism · '+count+' '+(count===1?'sight':'sights')+' →':'Delhi Tourism itinerary →','tour:'+(count?station:''),'tourLink')
+ return '<div class="row wrap tripLinks">'+btn(count?'Delhi Tourism · '+count+' '+(count===1?'sight':'sights')+' →':'Delhi Tourism itinerary →','tour:'+(count?station:''),'tourLink')+btn('Getaways from Delhi →','openTrips','tourLink')+'</div>'
 }
 
 function tourList(query){
@@ -106,7 +136,7 @@ function tourism(){
  return banner('Delhi by metro',groups.length+' stations · '+attractions.length+' sights')+
  `<div class="tour">
  <p>Station suggestions from <a href="${sourceURL}" target="_blank" rel="noopener">Delhi Tourism ↗</a>. A closer stop may exist. Check the onward journey and visitor access before you leave.</p>
- <div class="row">${btn('← Discover','nav:Discover')}<a href="https://www.delhitourism.gov.in/transport/metro_rail.html" target="_blank" rel="noopener">Metro information ↗</a></div>
+ <div class="row wrap">${btn('← Discover','nav:Discover')}${btn('Getaways','openTrips')}<a href="https://www.delhitourism.gov.in/transport/metro_rail.html" target="_blank" rel="noopener">Metro information ↗</a></div>
  <div class="row tourSearch"><input type="search" aria-label="Search the Delhi Tourism itinerary" placeholder="Station or sight" maxlength="80" id="tourSearch">${btn('Show all','tourClear')}</div>
  <div id="tourResults">${tourList(tourQuery)}</div></div>`
 }
@@ -178,6 +208,10 @@ function picker(key='guide'){
      matches=matches.concat(results)
    }
    if(key==='guide'&&word.length>=3){
+     for(const hit of searchTrips(query,'','',true)){
+       optionsMarkup+='<button class="option" role="option" tabindex="-1" id="result-'+matches.length+'" data-act="openTrips:'+hit.id+'"><span>'+hit.name+'<span class="lineInfo">Getaway · '+hit.region+'</span></span>'+icon('arrow')+'</button>'
+       matches.push(hit)
+     }
      const hits=findSights(query,false)
      for(const hit of hits){
        optionsMarkup+='<button class="option" role="option" tabindex="-1" id="result-'+matches.length+'" data-act="tourSight:'+attractions.indexOf(hit)+'"><span>'+hit.name+'<span class="lineInfo">Delhi Tourism · '+hit.station+'</span></span>'+icon('arrow')+'</button>'
@@ -323,8 +357,10 @@ function day(){
 }
 function passport(){
  const saved=db.saved.map(venue).filter(Boolean),visited=db.visited.map(venue).filter(Boolean)
+ const tripsSaved=getaways.filter(p=>db.trips.includes(p.id))
  return banner('My passport','Your collection stays in this browser.')+
  '<div class="stats">'+[[saved.length,'Saved places'],[visited.length,'Visited'],[db.routes.length,'Routes']].map(([n,t])=>'<div><strong>'+n+'</strong>'+t+'</div>').join('')+'</div>'+
+ '<h2>Saved getaways</h2>'+(tripsSaved.length?'<div class="tripGrid">'+tripsSaved.map(tripCard).join('')+'</div>':btn('Explore getaways','openTrips'))+
  '<div class="panel"><h3>Travel stamps · '+visited.length+'</h3>'+(visited.map(p=>btn(p.name,'place:'+p.id,'stamp')).join(' ')||'<p>Open a place and mark it visited to collect your first stamp.</p>')+'</div>'+
  (db.routes.length?'<div class="panel"><h3>My routes</h3>'+db.routes.map(([a,b,m],i)=>btn(a+' → '+b+' · '+m,'passportRoute:'+i,'text')).join('')+'</div>':'')+
  '<h2>Saved places</h2>'+(saved.length?cards(saved):btn('Explore Delhi NCR','nav:Discover','primary'))
@@ -336,7 +372,8 @@ function her(){
 function render(){
  const name=page()
  $('header').innerHTML=btn('<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#164b3d"/><path d="M8 29V11L20 24L32 11V29" stroke="#fff6de" fill="none" stroke-width="3"/><circle cx="20" cy="24" r="3.5" fill="#ff975d"/></svg>MetroMitra','nav:Discover','brand')+'<button class="menu" aria-controls="navigation" aria-expanded="false" data-act="menu">Menu '+icon('down')+'</button><nav id="navigation">'+tabs.map(t=>btn((t==='Her'?icon(t):'')+t,'nav:'+t,name===t?'active':'')).join('')+'</nav><div class="tag">'+icon('pin')+' Delhi NCR</div>'
- $('main').innerHTML=name==='Discover'?home():'<section class="content narrow">'+(name==='Tourism'?tourism:[home,together,metro,day,passport,her][tabs.indexOf(name)])()+'</section>'
+ $('main').innerHTML=name==='Discover'?home():'<section class="content narrow">'+(name==='Getaways'?trips:name==='Tourism'?tourism:[home,together,metro,day,passport,her][tabs.indexOf(name)])()+'</section>'
+ if(name==='Getaways')$('#tripQuery').value=tripFilters.query
  if(name==='Tourism')$('#tourSearch').value=tourQuery
  if(name==='Metro'&&s.from!==s.to&&paths(s.from,s.mode==='Fewest changes')[s.to].stops)calculate()
 }
@@ -361,6 +398,23 @@ document.onclick=async e=>{
   const button=$('.menu')
   button.setAttribute('aria-expanded',button.getAttribute('aria-expanded')==='true'?'false':'true')
   return
+ }
+ if(k==='openTrips'||k==='resetTrips'){
+   Object.assign(tripFilters,{query:getaways.find(p=>p.id===+v)?.name||'',region:'',theme:''})
+   if(k==='openTrips')return go('Getaways')
+   render()
+   return $('#tripQuery').focus()
+ }
+ if(k==='saveTrip'){
+   const index=db.trips.indexOf(+v)
+   if(index<0)db.trips.push(+v)
+   else db.trips.splice(index,1)
+   persist()
+   if(page()==='Passport')return render()
+   const button=e.target.closest('button')
+   button.textContent=index<0?'✓ Saved':'Save'
+   button.setAttribute('aria-pressed',String(index<0))
+   return
  }
  if(k==='tour'||k==='tourSight'){
    tourQuery=k==='tour'?v:attractions[+v].name
@@ -431,6 +485,11 @@ document.onclick=async e=>{
  render()
 }
 document.onchange=e=>{
+ if(['trip-region','trip-theme'].includes(e.target.id)){
+   tripFilters[e.target.id.slice(5)]=e.target.value
+   $('#tripResults').innerHTML=tripResults()
+   return
+ }
  const k=e.target.dataset.key;if(!k)return
  if(['from','to','a','b','station'].includes(k))return changeStation(k,e.target.value)
  s[k]=e.target.value==='All distances'?'All':e.target.value
@@ -438,6 +497,7 @@ document.onchange=e=>{
 }
 document.oninput=e=>{
  const k=e.target.id
+ if(k==='tripQuery'){tripFilters.query=e.target.value;$('#tripResults').innerHTML=tripResults();return}
  if(k==='tourSearch'){tourQuery=e.target.value;$('#tourResults').innerHTML=tourList(tourQuery);return}
  if(k==='card'){s.card=e.target.checked;return render()}
  if(['cost','count','round'].includes(k)){s[k]=k==='round'?e.target.checked:e.target.value;calculate()}

@@ -259,3 +259,21 @@ assert.equal(findSights('Pragati Maidan').length,3)
 assert.equal(findSights('ISKCON')[0].station,'Nehru Place')
 assert.equal(findSights('xxxx').length,0)
 console.log('Delhi Tourism station aliases, 45 sights, search and map queries checked')
+
+import { getaways, searchTrips } from '../dist/getaways.mjs'
+assert.deepEqual(getaways.map(p=>p.id),Array.from({length:80},(_,i)=>i+1).filter(i=>i!==53))
+assert.equal(new Set(getaways.map(p=>p.name)).size,79)
+for(const p of getaways){
+  assert.ok(searchTrips(p.name,p.region,p.theme).includes(p))
+  assert.ok(searchTrips(p.name,'','',true).includes(p))
+  assert.ok(!p.station||stations.includes(p.station))
+  assert.ok(p.highlight)
+  const url=new URL(p.map)
+  assert.equal(url.origin,'https://www.google.com')
+  assert.ok(url.searchParams.get('query').includes(p.region))
+}
+assert.equal(searchTrips('Gurugram','','',true)[0].id,5)
+assert.equal(searchTrips('Shivpuri')[0].region,'Madhya Pradesh')
+assert.equal(searchTrips('Manali','Delhi').length,0)
+assert.equal(searchTrips('Jaipur','Rajasthan','Heritage')[0].id,43)
+console.log('Getaway IDs, filters, aliases, station links and map queries checked')

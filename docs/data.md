@@ -63,3 +63,11 @@ The [Delhi Tourism table](https://www.delhitourism.gov.in/itinerary/metro_itiner
 Open [Delhi by metro](https://imetromitra.netlify.app/#Tourism) or use Discover and Plan My Day. The route button targets the listed station. A map link searches for the attraction separately. The table describes access and supplies no distance, gate, opening hours or nearest-station guarantee. MetroMitra keeps its own place guides and saved IDs separate.
 
 When refreshing the table, compare each row against the source. Retain source spellings for search and use network names for routing. Pragati Maidan maps to Supreme Court, Qutab Minar to Qutub Minar and Chattarpur to Chhatarpur. Review the group counts in the planner tests and run `npm run build`.
+
+## Getaways from Delhi
+
+[Incredible India](https://www.incredibleindia.gov.in/en/delhi/delhi/80-places-to-visit-near-delhi) was checked on 30 December 2026. Its numbered list jumps from 52 to 54. [Getaways](../dist/getaways.mjs) uses the published numbers as stable keys for the 79 named destinations. Preserve those keys when updating the list. Check for a new or renumbered item before filling the gap.
+
+[Browse getaways](https://imetromitra.netlify.app/#Getaways) by region or interest. MetroMitra adds short editorial highlights and map searches. The source's distance bands conflict with several individual entries, so the guide omits mileage and travel times. A station link opens a related guide without asserting closest access. Regional trips stay outside route and fare calculations.
+
+Passport saves getaway numbers in the browser under the separate `trips` array in `mitra1`. These numbers can overlap existing place IDs. Keep them separate when migrating saved data.
