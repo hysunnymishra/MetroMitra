@@ -1,3 +1,4 @@
+import {additionalPhotos} from './additional-photos.mjs'
 // Place IDs match core.mjs. Entry 13 is the cover photograph.
 export const photos = [
  ['Garden tombs and lawns at Lodhi Garden','Amaninder',2013,'Lodhi_Gardens_on_a_sunny_day.jpg','by-sa/3.0'],
@@ -54,10 +55,13 @@ export const photos = [
  ["National War Memorial", "Ministry of Defence", 2020, "Amar_Chakra%2C_National_War_Memorial%2C_New_Delhi_%28cropped%29.jpg", "GODL-India"],
  ["Gurudwara Bangla Sahib", "Ken Wieland", 2009, "Front_view_of_Gurudwara_Bangla_Sahib%2C_Delhi.jpg", "by-sa/2.0"],
  ["National Gandhi Museum", "Shilpa Agarwal", 2009, "Entrance_of_National_Gandhi_Museum%2C_Raj_Ghat%2C_New_Delhi.jpg", "by/2.0"]]
+, ...additionalPhotos
 ].map(([alt,author,year,file,license],id)=>({
  alt,author,year,src:'photos/'+id+'.webp',
  original:'https://commons.wikimedia.org/wiki/File:'+file,
- license:license==='Public domain'?'https://commons.wikimedia.org/wiki/File:'+file:
+ license:license==='FAL'?'https://artlibre.org/licence/lal/en/':
+  license==='CC0'?'https://creativecommons.org/publicdomain/zero/1.0/':
+  license==='Public domain'?'https://commons.wikimedia.org/wiki/File:'+file:
   license==='GODL-India'?'https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf':
   'https://creativecommons.org/licenses/'+license+'/',
  label:!license.includes('/')?license:'CC '+license.replace('/',' ').toUpperCase()

@@ -32,7 +32,7 @@ for(const [placeId,name,station,photo,type] of [
 ])getaways.push({placeId,name,station,photo,type})
 // Reuse the existing place and Passport records for photographed city picks.
 for(const p of places){
-  const photo=p.id<13?p.id:photos.findIndex((pic,i)=>i>13&&pic.alt===p.name)
+  const photo=p.id<13?p.id:photos.findIndex((pic,i)=>i>13&&i<53&&pic.alt===p.name)
   if(getaways.some(g=>g.placeId===p.id)||photo<0||!cities.includes(locality(p.station)))continue
   getaways.push({name:p.name,station:p.station,placeId:p.id,photo})
 }

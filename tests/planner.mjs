@@ -166,7 +166,7 @@ const {coffeeLink,repository}=await import('../dist/support.mjs')
 const {readFileSync,readdirSync}=await import('node:fs')
 const pageHTML=readFileSync('dist/index.html','utf8')
 assert(pageHTML.includes('href="'+repository+'"'))
-assert.equal(photos.length,53)
+assert.equal(photos.length,120)
 assert.equal(readdirSync('dist/photos').length,photos.length)
 assert.equal(new Set(photos.map(p=>p.original)).size,photos.length)
 for(const [i,p] of photos.entries()){
@@ -174,6 +174,8 @@ for(const [i,p] of photos.entries()){
   assert(p.alt && p.author && p.year && p.label)
   assert(p.original.startsWith('https://commons.wikimedia.org/wiki/File:'))
   if(p.label==='Public domain')assert.equal(p.license,p.original)
+  else if(p.label==='FAL')assert.equal(new URL(p.license).hostname,'artlibre.org')
+  else if(p.label==='CC0')assert(p.license.endsWith('/zero/1.0/'))
   else if(p.label==='GODL-India')assert.equal(new URL(p.license).hostname,'data.gov.in')
   else assert(p.license.startsWith('https://creativecommons.org/licenses/'))
   assert(credit(i).includes(p.original)&&credit(i).includes(p.license))
@@ -290,7 +292,7 @@ assert.equal(new Set(getaways.map(p=>p.name)).size,getaways.length)
 const delhi=catalog.filter(p=>p.city==='Delhi'&&p.photo!=null)
 assert.equal(delhi.length,48)
 assert.equal(new Set(delhi.map(p=>p.photo)).size,48)
-assert.deepEqual(delhi.map(p=>p.photo).sort((a,b)=>a-b),photos.map((_,i)=>i).filter(i=>![13,15,16,40,44].includes(i)))
+assert.deepEqual(delhi.map(p=>p.photo).sort((a,b)=>a-b),photos.slice(0,53).map((_,i)=>i).filter(i=>![13,15,16,40,44].includes(i)))
 for(const p of delhi)assert.equal(byId.get(p.id),p)
 location.hash='Delhi';onhashchange()
 assert(el('main').innerHTML.includes(catalog.filter(p=>p.city==='Delhi').length+' places'))
@@ -359,3 +361,21 @@ for(const [i,row] of intake.entries()){
 }
 assert.equal(intake.filter(r=>r.status==='added').length,172)
 console.log('All 251 source rows, search aliases, station cities and manual plans checked')
+
+import {interests,interestFor} from '../dist/interests.mjs'
+import {cardImage,covers} from '../dist/imagery.mjs'
+for(const p of catalog){
+ assert.equal(interests.filter(g=>g.categories.includes(p.category)).length,1,p.category)
+ const {id,context}=cardImage(p)
+ assert(photos[id]?.author,p.name)
+ if(context)assert(/^(Area|Metro|Example) · .+/.test(context))
+}
+for(const group of interests){
+ assert(photos[covers[group.key]])
+ location.hash='Explore/'+group.key
+ onhashchange()
+ assert.equal(interestFor(location.hash),group)
+ const count=catalog.filter(p=>group.categories.includes(p.category)).length
+ assert(el('main').innerHTML.includes(count+' places · Grouped by station'),group.key)
+}
+console.log('All interest links, category assignments and card credits checked')

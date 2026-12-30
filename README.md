@@ -14,7 +14,7 @@ Try **Pari Chowk → Cyber City**. Compare the two route preferences, look for t
 
 | Section | What you can do |
 | --- | --- |
-| Discover | Search stations and places, filter photographed picks and open walking directions. |
+| Discover | Browse [12 interests](https://imetromitra.netlify.app/#Interests), filter places by station or city and open directions. Captions identify area, station and example photos. |
 | Together | Compare trips for two to five people and share an editable meeting link. |
 | Metro | Choose fewer segments or fewer train changes, share a route and budget for a group. |
 | Plan My Day | Choose stops, a duration and a budget goal. Save or share the resulting itinerary. |

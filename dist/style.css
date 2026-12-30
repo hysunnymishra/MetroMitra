@@ -433,16 +433,36 @@ dialog{overscroll-behavior:contain}
 .delhiGuide{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;margin-bottom:24px;padding:12px 18px;border-radius:14px;background:#e5eee5;color:#134b39;font-weight:600;text-decoration:none}
 .delhiGuide:hover{background:#d7e6d7}
 
-/* Directory entries without a licensed photograph */
-.curated .directoryPick{background:var(--paper,#fffdf8);border:1px solid var(--rule);border-radius:18px;position:relative}
-.curated .directoryPick>.lineInfo{margin:16px 64px 0 16px;min-height:32px;flex-wrap:wrap}
-.curated .directoryPick .card{padding-top:10px;overflow-wrap:anywhere}
-.curated .directoryPick .card small{font-size:12px;line-height:1.5}
-.curated .directoryPick .cardActions{min-height:48px;gap:6px}
 .visit:has(>div:last-child:empty){grid-template-columns:1fr}
 .visit>div:last-child:empty{display:none}
 .cityGuide .latest{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:10px 16px;border-radius:15px;background:#e5eee5;color:#134b39;text-decoration:none;font-weight:600}
 .cityGuide .latest[href="#Getaways"]{background:#164b3d;color:white}
-.tripStation .directoryPick .lineInfo{display:none}
-.tripStation .directoryPick .card{padding-top:18px}
-.tripStation .directoryPick .card small{display:block;padding-right:48px;min-height:32px}
+
+/* Interest index and station guide */
+.interests{scroll-margin-top:16px;margin-bottom:26px}
+.interests h2{font:600 clamp(23px,2.4vw,35px)/1.2 Arial;letter-spacing:-.045em;margin:0}
+.interests .row>a,.backInterests{display:inline-flex;align-items:center;gap:6px;font-weight:600;min-height:44px;text-decoration:none}
+.interests svg{width:18px;height:18px}
+.interestGrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;margin-top:14px}
+.interest{isolation:isolate;position:relative;overflow:hidden;border-radius:16px;text-decoration:none;color:white;background:#163c34;aspect-ratio:1.32;display:flex;align-items:end;padding:14px}
+.interest img,.interest:after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.interest:after{content:"";background:linear-gradient(transparent 4%,rgba(10,19,17,.12) 24%,rgba(10,19,17,.89));z-index:-1}
+.interest span{font-size:clamp(15px,1.26vw,19px);font-weight:600;line-height:1.1;letter-spacing:-.025em;text-shadow:0 1px 4px #000}
+.interest small{display:block;margin-top:5px;letter-spacing:0;text-transform:none;color:#fff;font-size:12px;font-weight:400}
+.interests details{background:none;border:none;padding:0;margin-top:6px;font-size:12px;color:#526057}
+.interests summary{padding:8px 0;cursor:pointer;width:fit-content}
+.interests details div{padding:6px 0}
+.photoCredit strong{color:#264b40}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ .interest img{transition:transform .25s ease}
+ .interest:hover img{transform:scale(1.045)}
+}
+@media(max-width:1040px){.interestGrid{grid-template-columns:repeat(4,minmax(0,1fr))}.interest{aspect-ratio:1.65}}
+@media(max-width:720px){
+ .interestGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:8px}
+ .interest{aspect-ratio:1.08;min-height:96px;border-radius:12px;padding:9px}
+ .interest span{font-size:14px}
+ .interest small{font-size:11px}
+ .interest:after{background:linear-gradient(transparent,#07110eed)}
+}
+@media(max-width:360px){.interestGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.interest{aspect-ratio:1.52}.interests h2{font-size:20px}}
