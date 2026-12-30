@@ -71,7 +71,7 @@ function gateGuide(p){
 const photoCredit=id=>'<div class="photoCredit">'+credit(id)+'</div>'
 function photo(p,large=false){
  const {id,context}=cardImage(p)
- const alt=context||photos[id].alt
+ const alt=context?.startsWith("Example")?context:[context,photos[id].alt].filter(Boolean).join(" · ")
  return '<img loading="lazy" decoding="async" class="'+(large?'placePhoto':'')+'" alt="'+alt+'" src="'+photos[id].src+'">'+
   '<div class="photoCredit">'+(context?'<strong>'+context+'</strong> · ':'')+credit(id)+'</div>'
 }
