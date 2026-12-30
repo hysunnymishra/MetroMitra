@@ -52,7 +52,7 @@ Record the failing commit and reproduction steps. If immediate recovery is neede
 
 ## Browser policy checks
 
-The [Netlify headers](../netlify.toml) apply at the edge. The development server does not emulate them. Check the deployed HTML response and the module content types after publishing. Keep scripts local. The public hosting badge uses a same-origin script and an embedded frame. Its inline script is allowed by a specific hash. If the host changes it, review the updated badge before updating the hash. Do not enable unrestricted inline JavaScript to fix a badge error.
+The [Netlify header file](../dist/_headers) defines edge rules. The HTML also delivers the content policy and referrer policy directly. Frame ancestor restrictions require an HTTP response header. Check the actual headers on each release. The development server does not emulate them. Check the deployed HTML response and the module content types after publishing. Keep scripts local. The public hosting badge uses a same-origin script and an embedded frame. Its inline script is allowed by a specific hash. If the host changes it, review the updated badge before updating the hash. Do not enable unrestricted inline JavaScript to fix a badge error.
 
 Styles permit inline declarations for line colours, hero images and the host badge. Forms are limited to the Netlify badge destination. MetroMitra has no sign-in or payment forms. External navigation, sharing and telephone links are user initiated. Check the browser console for policy violations and confirm that loading the homepage does not fetch a support banner from another origin.
 

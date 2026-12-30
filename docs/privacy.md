@@ -21,7 +21,7 @@ Remove a route directly in Passport. **Clear Passport** asks for confirmation, t
 | Share a route | The native share sheet, clipboard or manual copy prompt receives a link with both stations and the routing preference. Review it before sharing. |
 | Use Her | Call links pass a telephone number to a compatible device handler. Copy places the number on the clipboard when available. |
 
-The [hosting configuration](../netlify.toml) disables geolocation, camera and microphone permissions for the site. The [SQL draft](../supabase/README.md) is outside the publish directory.
+The [hosting configuration](../dist/_headers) disables geolocation, camera and microphone permissions for the site. The [SQL draft](../supabase/README.md) is outside the publish directory.
 
 ## Reporting a problem
 
