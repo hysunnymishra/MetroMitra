@@ -60,7 +60,7 @@ The published directory is © [OpenStreetMap contributors](https://www.openstree
 
 The [Delhi Tourism table](https://www.delhitourism.gov.in/itinerary/metro_itinerary.html) was checked on 30 December 2026. The [itinerary module](../dist/tourism.mjs) preserves 13 station groups and 45 distinct sights. The source repeats Red Fort under Chandni Chowk. Whitespace is normalised and the repeated entry appears once.
 
-Open [Delhi by metro](https://imetromitra.netlify.app/#Tourism) or use Discover and Plan My Day. The route button targets the listed station. A map link searches for the attraction separately. The table describes access and supplies no distance, gate, opening hours or nearest-station guarantee. MetroMitra keeps its own place guides and saved IDs separate.
+Open [Delhi by metro](https://imetromitra.netlify.app/#Tourism) or use Discover and Plan My Day. The route button targets the listed station. Only matched catalogue entries with coordinates get a map link. The table describes access and supplies no distance, gate, opening hours or nearest-station guarantee. MetroMitra keeps its own place guides and saved IDs separate.
 
 When refreshing the table, compare each row against the source. Retain source spellings for search and use network names for routing. Pragati Maidan maps to Supreme Court, Qutab Minar to Qutub Minar and Chattarpur to Chhatarpur. Review the group counts in the planner tests and run `npm run build`.
 
@@ -70,4 +70,4 @@ When refreshing the table, compare each row against the source. Retain source sp
 
 The route button ends at the named station. Allow for [onward travel to Asola Bhatti](https://www.tourmyindia.com/states/delhi/asola-bhatti-wildlife-sanctuary.html). Photo records 41–44 in [photos.mjs](../dist/photos.mjs) link to the originals and licences. The local copies are resized WebP files.
 
-Discover and Plan My Day filter suggestions by station locality. Directory listings use their nearest mapped station as a city proxy. This can be imprecise near municipal boundaries. The transit graph and previously saved places are preserved.
+Discover and Plan My Day filter suggestions by station locality. Archived directory rows use their nearest mapped station as a city proxy. This can be imprecise near municipal boundaries. The transit graph and previously saved places are preserved.

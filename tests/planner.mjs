@@ -101,8 +101,12 @@ console.log('All station pairs, discovery, itinerary, MeetPoint and six render c
 const {exitFor,walkLink}=await import('../dist/exits.mjs')
 const {places}=await import('../dist/core.mjs')
 assert.equal(places.filter(exitFor).length,88)
+import {catalog,byId,schedule} from '../dist/catalog.mjs'
+import {pins,mapLink} from '../dist/pins.mjs'
+import {quests,progress} from '../dist/journal.mjs'
 for(const place of places){
  const exit=exitFor(place)
+ if(!pins[place.id]){assert.equal(walkLink(place),null);continue}
  const params=new URL(walkLink(place)).searchParams
  assert.equal(params.get('travelmode'),'walking')
  assert(params.get('origin').startsWith(place.station+' Metro Station'))
@@ -195,8 +199,9 @@ for(const station of stations){
  const q=new URL(nearbyLink(station,'Parks')).searchParams.get('query')
  assert(q.includes(station)&&q.includes(locality(station)))
 }
-for(const p of places.slice(13)){
- assert(stations.includes(p.station)&&p.source.startsWith('https://'))
+for(const p of places.slice(13))assert(stations.includes(p.station)&&p.source.startsWith('https://'))
+for(const p of catalog){
+ assert(stations.includes(p.station)&&p.lines.length)
  await click('place:'+p.id)
  assert(el('dialog').innerHTML.includes(p.name))
  assert(!el('dialog').innerHTML.includes('photos/13.webp'))
@@ -231,17 +236,32 @@ console.log('Directory, distance order, map links and phone links checked')
 assert.equal(photos.find(p=>p.alt==='Jantar Mantar').author,'AKS.9955')
 location.hash='Discover';onhashchange()
 await click('station:Noida Sector 18')
-await click('tab:near')
-await click('kind:Restaurants')
-assert(el('main').innerHTML.includes('Restaurants'))
 const dinner=around('Noida Sector 18').find(p=>p.type==='Restaurants')
-await click('place:'+dinner.id)
-assert(el('dialog').innerHTML.includes(dinner.name))
-assert(el('dialog').innerHTML.includes('Check exit on Google'))
-await click('saved:'+dinner.id)
+assert(!el('main').innerHTML.includes(dinner.name))
+await click('place:13')
+const detail=el('dialog').innerHTML
+assert(!/metroyatra|yometro/i.test(detail))
+assert(detail.includes(mapLink(13)))
+await click('saved:13')
 location.hash='Passport';onhashchange()
-assert(el('main').innerHTML.includes(dinner.name))
-
+assert(el('main').innerHTML.includes('DLF Mall of India'))
+for(const p of catalog){
+ assert(p.desc&&p.category&&p.area&&photos[p.photo])
+ if(!p.pin){assert.equal(mapLink(p.id),null);continue}
+ assert.equal(new URL(mapLink(p.id)).searchParams.get('query'),p.pin.join(','))
+ assert.equal(new URL(walkLink(p)).searchParams.get('destination'),p.pin.join(','))
+}
+for(const q of quests){
+ const picks=q.ids.map(id=>byId.get(id))
+ assert(picks.every(p=>p.pin))
+ assert(progress(picks).complete.includes(q))
+ assert(!progress(picks.slice(1)).complete.includes(q))
+}
+for(const station of ['Noida Sector 18','Cyber City','Jor Bagh']){
+ const picks=schedule(station,'All',8,4)
+ assert(picks.length&&picks.at(-1).used<=240)
+ assert.equal(picks[0].station,station)
+}
 import { groups, attractions, findSights } from '../dist/tourism.mjs'
 assert.equal(groups.length,13)
 assert.equal(new Set(groups.map(g=>g.station)).size,13)
@@ -254,7 +274,7 @@ for(const {station,sourceName} of groups){
 for(const sight of attractions){
   assert.ok(findSights(sight.title,false).includes(sight))
   assert.ok(findSights(sight.name,false).includes(sight))
-  assert.equal(new URL(sight.map).searchParams.get('query'),sight.name+', Delhi, India')
+  assert(!sight.map)
 }
 assert.equal(findSights('Red Fort').length,1)
 assert.equal(findSights('Pragati Maidan').length,3)
@@ -272,7 +292,7 @@ for(const p of getaways){
   assert(photos[p.photo]?.author)
   assert(searchTrips(p.station,p.city).includes(p))
   assert(searchTrips(p.name).includes(p))
-  assert(new URL(p.map).searchParams.get('query').includes(p.city))
+  assert.equal(p.map,mapLink(p.placeId??p.id+101))
 }
 assert.equal(searchTrips('Gurgaon').length,searchTrips('Gurugram').length)
 assert.equal(searchTrips('Jaipur').length,0)
@@ -280,7 +300,7 @@ assert.equal(searchTrips('Chattarpur')[0].station,'Chhatarpur')
 console.log('City guide station links, photos, saved IDs, search and maps checked')
 
 const {readPassport,validRoute}=await import('../dist/passport.mjs')
-const empty={trips:[],routes:[],saved:[],visited:[]}
+const empty={routes:[],saved:[],visited:[],archived:{saved:[],visited:[]},dates:{},started:[],later:[],picks:[],plan:null}
 for(const raw of [null,'','null','broken','[]','{"saved":false,"routes":{}}']){
  assert.deepEqual(readPassport(raw),empty)
 }
@@ -289,7 +309,9 @@ const clean=readPassport(JSON.stringify({
  saved:[0,0,999999,dinner.id,null,'unknown'],trips:[6,6,53],visited:[1,'1',-1],
  routes:[route,route,[...route,1],['Unknown','Saket','Fewest changes']],extra:true
 }))
-assert.deepEqual(clean,{saved:[0,dinner.id],trips:[6],visited:[1],routes:[route]})
+assert.deepEqual(clean,{...empty,saved:[0,107],archived:{saved:[dinner.id],visited:[]},visited:[1],routes:[route]})
+assert.deepEqual(readPassport(JSON.stringify(clean)),clean)
+assert.deepEqual(readPassport('{"picks":[2,2,"x"],"dates":{"2":"html"},"later":["length"]}'),{...empty,picks:[2]})
 assert(!validRoute([...route,1]))
 assert(!validRoute(['New Delhi','Saket','invalid']))
 assert(!pageHTML.includes('cdn.buymeacoffee.com'))

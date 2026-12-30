@@ -31,8 +31,7 @@ const key = text => text.toLowerCase().replace(/[^a-z0-9]/g,'')
 export const attractions = groups.flatMap(({station,sourceName,sights}) =>
   sights.map(title => {
     const name = names[title] || title
-    const map = 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(name+', Delhi, India')
-    return {station,sourceName,title,name,map}
+    return {station,sourceName,title,name}
   })
 )
 

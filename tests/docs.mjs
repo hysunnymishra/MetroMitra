@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync, existsSync } from 'node:fs'
 import { dirname, join, resolve, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { places, stations } from '../dist/core.mjs'
+import {catalog as places} from '../dist/catalog.mjs'
+import { stations } from '../dist/core.mjs'
 import { points } from '../dist/local.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))

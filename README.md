@@ -14,20 +14,20 @@ Try **Pari Chowk → Cyber City**. Compare the two route preferences, look for t
 
 | Section | What you can do |
 | --- | --- |
-| Discover | Search stations and places, compare local listings and open walking directions. |
-| Together | Compare meeting stations by the number of segments each person travels. |
+| Discover | Search stations and places, filter photographed picks and open walking directions. |
+| Together | Compare trips for two to five people and share an editable meeting link. |
 | Metro | Choose fewer segments or fewer train changes, share a route and budget for a group. |
-| Plan My Day | Build a station itinerary or a shortlist of nearby places. |
+| Plan My Day | Choose stops, a duration and a budget goal. Save or share the resulting itinerary. |
 | Passport | Save routes and places, and mark visits in this browser. |
 | Her | Copy an assistance number or open a supported calling app. |
 
 ## Coverage and limits
 
-The December 2026 snapshot includes **274 station choices**, **107 curated places** and **4,390 mapped listings**. The curated guide and directory overlap. Adding the two counts would overstate the number of distinct places.
+MetroMitra offers **274 station choices** and **37 curated places**. The archived snapshot contains 4,390 mapped listings that are excluded from recommendations. Run `node scripts/inventory.mjs` for the review queue. See [review notes](docs/catalogue.md).
 
 - **Routes** use a static graph of Delhi Metro, Rapid Metro Gurugram and the Noida–Greater Noida Aqua Line. Check current operations with the operator.
 - **Fares** are estimated automatically for the Aqua Line portion only. Enter other operators’ fares to complete the total.
-- **Nearby** uses rail segments in station picks and straight-line distance in the local directory. A suggested gate can be closed or require a longer walk.
+- **Nearby** includes up to two rail stops or walking links. A suggested gate can be closed or require a longer walk.
 
 Read the [rider guide](docs/rider-guide.md) for examples and the [network review](docs/network.md) for station counts and sources.
 

@@ -1,4 +1,4 @@
-import {mappedExit,localDirections} from './local.mjs'
+import {pins} from './pins.mjs'
 import {locality,reference} from './guide.mjs'
 import {places} from './core.mjs'
 const suggestions = [
@@ -13,7 +13,6 @@ const suggestions = [
 ]
 
 export function exitFor(p) {
-  if(p.lat)return mappedExit(p)
   const {station,name}=p
   const entry = suggestions.find(([stop,place]) => stop === station && place === name)
   if (!entry) {
@@ -25,16 +24,11 @@ export function exitFor(p) {
 }
 
 export function walkLink(place) {
-  if(place.lat)return localDirections(place)
+  if(!pins[place.id])return null
   const exit = exitFor(place)
   const city=', '+locality(place.station)+', India'
   const origin = place.station + ' Metro Station' + (exit ? ' Gate ' + exit.gate : '') + city
-  const destination = ({
-    'Khan Market cafés':'Khan Market',
-    'Chandni Chowk':'Chandni Chowk Market',
-    'Connaught Place':'Block A, Connaught Place',
-    'Qutub Minar':'Qutub Minar Monument'
-  })[place.name] || place.name
-  const query = new URLSearchParams({api:'1',origin,destination:destination+city,travelmode:'walking'})
+  const destination=pins[place.id].join(',')
+  const query = new URLSearchParams({api:'1',origin,destination,travelmode:'walking'})
   return 'https://www.google.com/maps/dir/?'+query
 }

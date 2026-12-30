@@ -1,3 +1,4 @@
+import {mapLink} from './pins.mjs'
 import {places} from './core.mjs'
 import {locality} from './guide.mjs'
 import {photos} from './photos.mjs'
@@ -21,7 +22,7 @@ const aliases={6:'Asola Bhati',7:'Tughlakabad Fort',8:'Chattarpur Temple'}
 const key=text=>text.toLowerCase().replace(/[^a-z0-9]/g,'')
 for(const p of getaways){
   p.city=locality(p.station)
-  p.map='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(p.name+', '+p.city+', India')
+  p.map=mapLink(p.placeId??p.id+101)
 }
 getaways.sort((a,b)=>cities.indexOf(a.city)-cities.indexOf(b.city)||a.station.localeCompare(b.station))
 export function searchTrips(text,city='',namesOnly=false){

@@ -1,14 +1,16 @@
 import {readPassport,storageKey,validRoute,validPlace,modes as preferences} from './passport.mjs'
-import {cities,getaways,searchTrips} from './getaways.mjs'
+import {cities,searchTrips} from './getaways.mjs'
 import {sourceURL,groups,attractions,findSights} from './tourism.mjs'
-import {categories,around,nearest,points,km} from './local.mjs'
-import {locality,stationGuide} from './guide.mjs'
+import {catalog,byId,fromStation,matchesTheme,themes,allowance,schedule} from './catalog.mjs'
+import {mapLink} from './pins.mjs'
+import {quests,seal,progress} from './journal.mjs'
+import {locality} from './guide.mjs'
 import {aquaEstimate,reducedDay,fareSource} from './fares.mjs'
 import {photos,credit} from './photos.mjs'
 import {exitFor,walkLink} from './exits.mjs'
 import {searchStations} from './search.mjs'
 import {stationLines} from './network.mjs'
-import {isWalk,lines,stations,paths,meet,places,discover,itinerary} from './core.mjs'
+import {isWalk,lines,stations,paths} from './core.mjs'
 const $=q=>document.querySelector(q),modal=$('dialog')
 const icons={pin:'M20 10Q20 15 12 22Q4 15 4 10A8 8 0 1 1 20 10M15 10A3 3 0 1 1 9 10A3 3 0 1 1 15 10',arrow:'M3 12H21M14 5L21 12L14 19',down:'M6 9L12 15L18 9',save:'M6 3H18V21L12 17L6 21Z',Dates:'M12 21L3 12C-3 3 8 0 12 7C16 0 27 3 21 12Z',Nature:'M3 21L15 10M6 18C-2 5 14 7 21 3Q21 23 6 18',Food:'M3 5H17V13Q17 18 12 18H8Q3 18 3 13ZM17 6Q25 6 20 12H17M3 21H19',Heritage:'M2 8L12 2L22 8ZM5 11V18M12 11V18M19 11V18M2 21H22',Art:'M3 3H21V21H3ZM3 18L10 10L21 21M17 7H16',All:'M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM14 14H21V21H14Z',Her:'M12 2L21 6V11Q21 18 12 22Q3 18 3 11V6ZM8 12L11 15L16 9',train:'M5 18V6Q5 3 9 3H15Q19 3 19 6V18ZM5 12H19M8 18L5 22M16 18L19 22M9 15H8M16 15H15',swap:'M3 8H21L16 3M21 16H3L8 21'}
 icons.Shopping='M4 7H20L21 21H3ZM8 10V6A4 4 0 0 1 16 6V10';icons.Sports='M2 12A10 10 0 1 0 22 12A10 10 0 1 0 2 12M2 12H22M12 2V22'
@@ -17,8 +19,8 @@ const btn=(label,action,cls='',aria='')=>`<button type="button" class="${cls}" d
 const select=(key,values,val,label)=>values===stations?
  btn('<span>'+val+'</span>'+icon('down'),'choose:'+key,'stationTrigger',label+' · '+val+' · Search stations'):`<select aria-label="${label}" data-key="${key}">${values.map(n=>'<option '+(n===val?'selected':'')+'>'+n+'</option>').join('')}</select>`
 const tabs=['Discover','Together','Metro','Plan My Day','Passport','Her'],types=['All','Dates','Nature','Heritage','Food','Art','Shopping','Sports']
-let s={station:'Jor Bagh',from:'Rajiv Chowk',to:'Jor Bagh',a:'Tughlakabad',b:'Rajiv Chowk',filter:'All',range:'All',visits:'4',interest:'All',mode:'Fewest segments',pick:'',cost:'',count:'2',round:false,kind:'All',localLimit:8}
-s.limit=12;s.reduced=reducedDay();s.card=false
+let s={station:'Jor Bagh',from:'Rajiv Chowk',to:'Jor Bagh',a:'Tughlakabad',b:'Rajiv Chowk',filter:'All',range:'All',visits:'4',interest:'All',mode:'Fewest segments',pick:'',cost:'',count:'2',round:false}
+s.friends=[];s.questLimit=3;s.hours='6';s.limit=6;s.reduced=reducedDay();s.card=false
 let db=readPassport(null),timer,storageWarning=false
 try{db=readPassport(localStorage.getItem(storageKey))}catch{storageWarning=true}
 function persist(){
@@ -40,6 +42,7 @@ function clearPassport(){
 }
 function notice(t){$('aside').textContent=t;clearTimeout(timer);timer=setTimeout(()=>$('aside').textContent='',2600)}
 function page(){
+ if(location.hash.startsWith('#Together?'))return 'Together'
  if(location.hash.startsWith('#Metro?'))return 'Metro'
  return [...tabs,'Getaways','Tourism'].find(x=>encodeURIComponent(x)===location.hash.slice(1))||tabs[0]
 }
@@ -52,107 +55,71 @@ function go(name){
  $('main').focus?.({preventScroll:true})
 }
 
-function gateHint(p){
- const exit=exitFor(p)
- return exit?'<span class="exitHint">'+(exit.estimated?'Map estimate':exit.independent?'Guide':'DMRC')+' · Gate '+exit.gate+'</span>':'<span class="exitHint unknown">Walking directions ↗</span>'
-}
 function gateGuide(p){
  const exit=exitFor(p)
  const heading=exit?'Gate '+exit.gate+' · '+exit.side:'Exit gate unconfirmed'
  const note=exit?.estimated?'Closest of the mapped gates by straight-line distance. Check station signs and pedestrian access before exiting.':exit?(exit.independent?'Independent guide suggestion. Confirm the exit on station signs. The shortest walk and gate availability may change.':'DMRC lists this landmark. Check signs for temporary closures.'):'No confirmed operator gate for this place. Check signs or ask station staff.'
- const source=exit?'<a href="'+exit.source+'" target="_blank" rel="noopener noreferrer">'+(exit.estimated?'OpenStreetMap':exit.publisher||'MetroYatra')+' · '+(exit.reviewed||'map')+' ↗</a>':p.source?'<a href="'+p.source+'" target="_blank" rel="noopener noreferrer">'+(p.lat?'Place source':'Station source')+' ↗</a>':''
+ const link=walkLink(p)
  return `<div class="exitGuide"><small>${p.station} · Metro exit</small>
  <strong>${heading}</strong><div>To ${p.name}</div><p>${note}</p>
- <div class="row wrap between"><a href="${walkLink(p)}" target="_blank" rel="noopener noreferrer">Walking directions ↗</a>${source}</div></div>`
+ <div class="row wrap between">${link?'<a href="'+link+'" target="_blank" rel="noopener noreferrer">Walking directions ↗</a>':'Pin pending review'}</div></div>`
 }
-const knownPhotos={w80442502:0,w361709652:6,w223456559:photos.findIndex(p=>p.alt==='Jantar Mantar')}
-const photoId=p=>p.id<13?p.id:knownPhotos[p.id]??photos.findIndex((pic,i)=>i>13&&pic.alt===p.name)
+const photoId=p=>p.photo??-1
 const photoCredit=id=>'<div class="photoCredit">'+credit(id)+'</div>'
 function photo(p,large=false){
  const id=photoId(p)
  if(id<0)return large?'':'<span class="tile '+p.type+'">'+icon(icons[p.type]?p.type:'pin')+'</span>'
  return '<img loading="lazy" class="'+(large?'placePhoto':'')+'" alt="'+photos[id].alt+'" src="'+photos[id].src+'">'+photoCredit(id)
 }
+function mapAction(p){
+ const link=mapLink(p.id)
+ return link?'<a href="'+link+'" target="_blank" rel="noopener noreferrer" aria-label="Open '+p.name+' area in Google Maps">Map ↗</a>':'<small>Pin pending review</small>'
+}
+function addAction(p){
+ if(!p.pin)return ''
+ const added=db.picks.includes(p.id)
+ return btn(added?'✓ In my day':'+ Add to day','add:'+p.id,'text',(added?'Remove from day · ':'Add to day · ')+p.name)
+}
 function cards(list){
- return '<div class="grid">'+list.map(p=>{
+ return '<div class="grid curated">'+list.map(p=>{
   const saved=db.saved.includes(p.id)
-  const distance=p.route?.legs.length
-  const stop=p.station+(p.metres!=null?' · '+km(p.metres):distance?' · '+distance+(distance===1?' segment':' segments'):'')
-  return '<article class="'+(photoId(p)>=0?'picture':'compact')+'">'+photo(p)+
-   btn('<small>'+p.type+' · '+locality(p.station)+'</small><h3>'+p.name+'</h3><div class="sub">'+icon('train')+' '+stop+'</div>'+gateHint(p),'place:'+p.id,'card')+
-   btn(icon('save'),'saved:'+p.id,'save '+(saved?'saved':''),(saved?'Unsave ':'Save ')+p.name)+'</article>'
+  return '<article class="picture">'+photo(p)+
+   btn('<small>'+p.category+' · '+p.area+', '+p.city+'</small><h3>'+p.name+'</h3><div class="sub">'+icon('train')+' '+p.station+'</div><span class="blurb">'+p.desc+'</span>','place:'+p.id,'card')+
+   btn(icon('save'),'saved:'+p.id,'save '+(saved?'saved':''),(saved?'Unsave ':'Save ')+p.name)+
+   '<div class="row between cardActions">'+mapAction(p)+addAction(p)+'</div></article>'
  }).join('')+'</div>'
 }
-function venue(id){
- if(id==null)return null
- if(typeof id==='number')return places[id]
- return around(s.station).find(p=>p.id===id)||nearest(id)
-}
-const inCity=p=>cities.includes(locality(p.station))
-const localIds=new Map()
-function cityListing(p){
- if(!localIds.has(p.id))localIds.set(p.id,inCity(nearest(p.id)))
- return localIds.get(p.id)
-}
-function directory(){
- if(!cities.includes(locality(s.station)))return ''
- const all=around(s.station).filter(cityListing)
- const rows=all.filter(p=>s.kind==='All'||p.type===s.kind)
- const limit=s.localLimit
- const choices=categories.map(k=>btn(k,'kind:'+k,s.kind===k?'active':'')).join('')
- return `<div class="directory" id="near"><h2>Local directory</h2>
- <p>From ${s.station} · Straight-line distances up to 6 km. Check opening hours and access before you go.</p>
- <div class="filters">${choices}</div>
- <div class="row wrap between"><b aria-live="polite">${rows.length} ${rows.length===1?'place':'places'} · Closest first</b><span class="attribution">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a></span></div>
- ${rows.length?cards(rows.slice(0,limit)):'<p>No mapped places in this category within 6 km. Try a nearby station or Google Maps.</p>'}
- ${rows.length>limit?btn('Show more nearby','localMore','expand'):''}</div>`
-}
+const venue=id=>byId.get(id)
 function banner(title,line){
  const id=({'Together':0,'Metro':13,'Plan My Day':9,'Passport':4,'Tourism':9})[page()]
  return `<div class="lead" style="--cover:url(${photos[id].src})"><div class="eyebrow">Delhi NCR · ${page()}</div><h1>${title}</h1><p>${line}</p></div>${photoCredit(id)}`
 }
-const tripFilters={query:'',city:''}
-function tripCard(p){
- const saved=p.id?db.trips.includes(p.id):db.saved.includes(p.placeId)
- const action=p.id?'saveTrip:'+p.id:'saved:'+p.placeId
- return `<article class="tripCard">
-   <img loading="lazy" src="${photos[p.photo].src}" alt="${photos[p.photo].alt}">
-   ${photoCredit(p.photo)}
-   <h3>${p.name}</h3>
-   ${p.onward?'<span class="sub">Onward ride needed</span>':''}
-   <div class="row between">
-     <a href="${p.map}" target="_blank" rel="noopener noreferrer" aria-label="Find ${p.name} on Google Maps">Map ↗</a>
-     <button data-act="${action}" aria-pressed="${saved}" aria-label="Save ${p.name} to Passport">${saved?'✓ Saved':'Save'}</button>
-   </div>
- </article>`
-}
-function stationCards(list){
- const groups=new Map()
- for(const p of list){
-   if(!groups.has(p.station))groups.set(p.station,[])
-   groups.get(p.station).push(p)
- }
- return [...groups].map(([station,picks])=>`<div class="tripStation" data-count="${picks.length}">
-   <div class="row wrap between"><div><small>${locality(station)}</small>
-   <h2>${station}</h2><div class="lineInfo">${lineInfo(station)}</div></div>
-   ${btn('Plan route','tourRoute:'+station,'primary','Plan route to '+station)}</div>
-   <div class="tripGrid">${picks.map(tripCard).join('')}</div></div>`).join('')
-}
+const tripFilters={query:'',city:'All',line:'All',theme:'All',category:'All',limit:6}
 function tripResults(){
- return stationCards(searchTrips(tripFilters.query,tripFilters.city))||
-   '<p role="status">No matches. Try another place or station.</p>'
+ const {city,line,theme,category,query,limit}=tripFilters
+ const photos=new Set(searchTrips(query).map(p=>p.photo))
+ const stationHits=new Set(query.trim()?searchStations(query):[])
+ const list=catalog.filter(p=>(city==='All'||city===p.city)&&(line==='All'||p.lines.includes(line))&&
+  (category==='All'||p.category===category)&&matchesTheme(p,theme)&&
+  (photos.has(p.photo)||p.area.toLowerCase().includes(query.trim().toLowerCase())||
+  stationHits.has(p.station)))
+ return '<p role="status">'+(list.length?list.length+' places · Grouped by station':'No matches. Try another line or clear filters.')+'</p>'+
+  [...new Set(list.slice(0,limit).map(p=>p.station))].map(n=>'<div class="tripStation" data-count="'+list.slice(0,limit).filter(p=>p.station===n).length+'"><div class="row wrap between"><div><h2>'+n+'</h2><div class="lineInfo">'+lineInfo(n)+'</div></div>'+btn('Plan route','tourRoute:'+n)+'</div>'+cards(list.slice(0,limit).filter(p=>p.station===n))+'</div>').join('')+
+  (list.length>limit?btn('More places','moreTrips','expand'):'')
 }
 function trips(){
- return `<div class="cityGuide"><h1>Places by station</h1>
- <div class="tripTools"><input id="tripQuery" type="search" placeholder="Search stations or places" aria-label="Search stations or places" maxlength="80">
- <select id="trip-city" aria-label="City"><option value="">All cities</option>${cities.map(c=>'<option '+(c===tripFilters.city?'selected':'')+'>'+c+'</option>').join('')}</select></div>
- <div id="tripResults">${tripResults()}</div></div>`
+ const field=(key,label,values)=>'<label>'+label+select('browse-'+key,values,tripFilters[key],label)+'</label>'
+ return '<div class="cityGuide"><h1>Places by station</h1><input id="tripQuery" type="search" placeholder="Search stations or places" aria-label="Search stations or places" maxlength="80">'+
+ '<div class="fields">'+field('city','City',['All',...cities])+field('line','Metro line',['All',...new Set(catalog.flatMap(p=>p.lines).sort())])+field('category','Category',['All',...new Set(catalog.map(p=>p.category).sort())])+field('theme','Experience',themes)+
+ btn('Clear filters','resetTrips','text')+(db.picks.length?btn('My day ('+db.picks.length+')','nav:Plan My Day','primary'):'')+'</div><div id="tripResults">'+tripResults()+'</div></div>'
 }
 function tourismLink(station){
  const count=groups.find(g=>g.station===station)?.sights.length
  return '<div class="row wrap tripLinks">'+btn(count?'Delhi Tourism ('+count+') →':'Delhi Tourism →','tour:'+(count?station:''),'tourLink')+btn('Places by station →','openTrips','tourLink')+'</div>'
 }
 
+const tourAliases={'Qutub Minar':11,'Lodhi Garden':0,'Chhatarpur Temple':109,'Crafts Museum':69,'Akshardham Temple':71,'Janpath':50}
+const tourPlace=h=>venue(tourAliases[h.name])||catalog.find(p=>p.name.replaceAll('’',"'")===h.name.replaceAll('’',"'"))
 function tourList(query){
  const results=findSights(query)
  const sections=groups.map(({station,sourceName})=>{
@@ -164,9 +131,9 @@ function tourList(query){
      <div class="lineInfo">${lineInfo(station)}${alias}</div>
      <div class="row wrap">${btn('Route to station','tourRoute:'+station,'primary')}${btn('Station guide','guide:'+station)}</div>
      <ul>${sights.map(p=>{
-        const pick=places.find(place=>place.name.replaceAll('’',"'")===p.name.replaceAll('’',"'"))
+        const pick=tourPlace(p)
         return `<li><div>${p.name}${pick?' '+btn('View guide','place:'+pick.id,'text'):''}</div>
-          <a href="${p.map}" target="_blank" rel="noopener noreferrer" aria-label="Find ${p.name} on Google Maps">Map ↗</a></li>`
+          ${pick?mapAction(pick):"<small>Awaiting review</small>"}</li>`
      }).join('')}</ul>
    </details>`
  }).join('')
@@ -185,29 +152,21 @@ function tourism(){
 
 function home(){
  const range=['All distances','At station','Nearby','Farther']
- const list=discover(s.station,s.filter,s.range==='At station'?'All':s.range).filter(inCity)
+ const list=fromStation(s.station,s.filter,s.range)
  const here=list.filter(p=>!p.route.legs.length)
  const other=s.range==='At station'?[]:list.filter(p=>p.route.legs.length)
- const extra=getaways.filter(p=>p.id&&p.station===s.station&&s.range!=='Farther'&&
-   (s.filter==='All'||s.filter===([6,9].includes(p.id)?'Nature':'Heritage')))
- const guideURL=stationGuide(s.station)
  return `<div class="hero"><section>
  <div class="eyebrow">Delhi NCR · Metro guide</div><h1>Explore Delhi NCR<br><i>by metro.</i></h1>
  <p>Find a route, a place to visit or an exit guide.</p>
  <div class="field">${icon('pin')}${btn('Search stations or places…','choose','','Search stations and places')}${btn(icon('arrow'),'choose:guide','primary','Open search')}</div>
- <div class="shortcuts">${btn(icon('train')+'Plan route','nav:Metro','routeFirst')}${btn(icon('Dates')+'Date spots','quick:Dates')}${btn(icon('Nature')+'Parks','quick:Nature')}</div></section></div><div class="covercredit">${photoCredit(13)}</div><div class="covercredit mobileCredit">${photoCredit(6)}</div>
+ <div class="shortcuts">${btn(icon('train')+'Plan route','nav:Metro','routeFirst')}${btn(icon('Dates')+'Date spots','quick:Dates')}${btn(icon('pin')+'All places','openTrips')}</div></section></div><div class="covercredit">${photoCredit(13)}</div><div class="covercredit mobileCredit">${photoCredit(6)}</div>
  <section class="content" id="guide"><div class="row between heading"><div><div class="eyebrow">${locality(s.station)} · Station guide</div>
- <h2>Explore from ${s.station}</h2><div class="lineInfo">${lineInfo(s.station)}${guideURL?'<a href="'+guideURL+'" target="_blank" rel="noopener noreferrer">Station details · MetroYatra ↗</a>':''}</div></div>
- <div class="row wrap tools">${btn('Plan route here','tourRoute:'+s.station,'primary')}${btn('Change station '+icon('down'),'choose:guide')}${s.area==='near'?'':select('range',range,s.range==='All'?range[0]:s.range,'Distance')}</div></div>
- ${tourismLink(s.station)}
- <div class="switcher">${btn('Station picks','tab:picks',s.area==='near'?'':'on')}${btn('Food, hotels & more','tab:near',s.area==='near'?'on':'')}</div>
- ${s.area==='near'?directory()||'<p>Choose a station in Delhi, Noida or Gurugram.</p>':`<div class="filters">${types.map((t,i)=>btn(icon(t)+['All places','Date spots','Nature','Heritage','Food & cafés','Art','Shopping','Sports'][i],'filter:'+t,t===s.filter?'active':'')).join('')}</div>
- ${extra.length?'<div class="tripGrid">'+extra.map(tripCard).join('')+'</div>':''}
- ${s.range==='Farther'?'':here.length?cards(here):extra.length?'':'<p>No matching station picks.</p>'}
- ${s.range!=='Farther'?directory():''}`}
-
- ${s.area==='near'||s.range==='At station'?'':'<h2>Beyond this station</h2><p class="sub">Nearby includes up to two metro stops or walking transfers. Final walks are separate. Gate suggestions are directional, not live.</p>'+(other.length?cards(other.slice(0,s.limit)):'<p>No matches at this distance.</p>')}
- ${s.area!=='near'&&other.length>s.limit?btn('Show more places '+icon('down'),'more','expand'):''}</section>`
+ <h2>Explore from ${s.station}</h2><div class="lineInfo">${lineInfo(s.station)}</div></div>
+ <div class="row wrap tools">${btn('Plan route here','tourRoute:'+s.station,'primary')}${btn('Change station '+icon('down'),'choose:guide')}${select('range',range,s.range==='All'?range[0]:s.range,'Distance')}</div></div>
+ <div class="filters">${types.map((t,i)=>btn(icon(t)+['All places','Date spots','Nature','Heritage','Food trails','Art','Shopping','Sports'][i],'filter:'+t,t===s.filter?'active':'')).join('')}</div>
+ ${here.length?cards(here):s.range==='Farther'?'':'<p>No matching picks for this station.</p>'}
+ ${s.range==='At station'?'':'<h2>Beyond this station</h2><p class="sub">Nearby includes up to two metro stops or walking transfers. Final walks are separate. Gate suggestions are directional, not live.</p>'+(other.length?cards(other.slice(0,s.limit)):'<p>No matches at this distance.</p>')}
+ ${other.length>s.limit?btn('Show more places '+icon('down'),'more','expand'):''}${tourismLink(s.station)}</section>`
 }
 const colors={Yellow:'#bf8600',Violet:'#854da3',Blue:'#2676b9',Pink:'#cc6a90',Magenta:'#bd3382',Red:'#c73834',Grey:'#646b71',Green:'#338342','Airport Express':'#dc6415','Rapid Metro':'#173d77',Aqua:'#008c92'}
 const lineColor=l=>colors[l.split(' · ')[0]]||'#65736c'
@@ -216,7 +175,7 @@ let choosing
 function picker(key='guide'){
  choosing=key
  const labels={guide:'Explore from',from:'From',to:'To',a:'Person A',b:'Person B',station:'Start'}
- modal.innerHTML=closeBar(key==='from'?'Start your trip to '+s.to:labels[key]+' · Delhi NCR')+
+ modal.innerHTML=closeBar(key==='from'?'Start your trip to '+s.to:(labels[key]||'Friend’s starting station')+' · Delhi NCR')+
   `<div class="find"><input type="search" autocomplete="off" autofocus placeholder="${key==='guide'?'Search stations or places':'Try Rajiv, Sec 52, HUDA or MG'}" aria-label="Search stations" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="options" maxlength="80"></div>`+
   '<div id="matches" class="sub" aria-live="polite"></div><div id="options" role="listbox" aria-label="Matching stations"></div>'
  const input=$('dialog input'),list=$('#options')
@@ -237,12 +196,7 @@ function picker(key='guide'){
    const query=input.value.trim().toLowerCase()
    const normalize=t=>t.toLowerCase().replace(/[^\p{L}\p{M}\d]/gu,'')
    const word=normalize(query)
-   const results=key==='guide'&&word?places.filter(p=>inCity(p)&&normalize(p.name).includes(word)):[]
-   if(key==='guide'&&word.length>=3){
-    const localHits=[...points.values()].filter(p=>normalize(p.name).includes(word)&&cityListing(p)).sort((a,b)=>normalize(a.name).indexOf(word)-normalize(b.name).indexOf(word)).slice(0,24)
-    const existing=new Set(results.map(p=>normalize(p.name)))
-    results.push(...localHits.filter(p=>!existing.has(normalize(p.name))).map(p=>nearest(p.id)))
-   }
+   const results=key==='guide'&&word?catalog.filter(p=>normalize(p.name).includes(word)||normalize(p.area).includes(word)):[]
    if(results.length>=1&&matches.length===1&&normalize(matches[0])!==word&&normalize(results[0].name).endsWith(word)&&word.length>=5){
     matches=[]
     optionsMarkup=''
@@ -252,11 +206,7 @@ function picker(key='guide'){
      matches=matches.concat(results)
    }
    if(key==='guide'&&word.length>=3){
-     for(const hit of searchTrips(query,'',true).filter(p=>p.id)){
-       optionsMarkup+='<button class="option" role="option" tabindex="-1" id="result-'+matches.length+'" data-act="openTrips:'+hit.id+'"><span>'+hit.name+'<span class="lineInfo">Station guide · '+hit.station+'</span></span>'+icon('arrow')+'</button>'
-       matches.push(hit)
-     }
-     const hits=findSights(query,false)
+     const hits=findSights(query,false).filter(h=>!results.includes(tourPlace(h)))
      for(const hit of hits){
        optionsMarkup+='<button class="option" role="option" tabindex="-1" id="result-'+matches.length+'" data-act="tourSight:'+attractions.indexOf(hit)+'"><span>'+hit.name+'<span class="lineInfo">Delhi Tourism · '+hit.station+'</span></span>'+icon('arrow')+'</button>'
        matches.push(hit)
@@ -293,18 +243,15 @@ function changeStation(key,name){
 }
 const closeBar=t=>'<div class="row between"><h3>'+t+'</h3>'+btn('✕','close','text','Close')+'</div>'
 function detail(id){
- const p=typeof id==='number'?discover(s.station).find(x=>x.id===id):s.searchPlace===id?nearest(id):venue(id)
+ const p=venue(id)
  if(!p)return
- const desc=p.lat?km(p.metres)+' straight line from '+p.station+' · <a target="_blank" rel="noopener noreferrer" href="'+p.source+'">OpenStreetMap listing ↗</a>':p.desc
- const query=p.lat?p.lat+','+p.lon:p.name+', '+locality(p.station)+', India'
- const closest=p.lat?nearest(id):null
- const alternative=closest&&closest.station!==p.station?`<div class="closeStation">Closest mapped station · <b>${closest.station}</b> (${km(closest.metres)} straight line)${btn('Use this station','closest:'+id)}</div>`:''
- const imageQuery=encodeURIComponent(p.name+' '+locality(closest?.station||p.station)+' India')
- const exitQuery=encodeURIComponent(p.station+' metro station exit gate for '+p.name+' '+locality(p.station))
- const research=`<div class="venueLinks">${photoId(p)<0?'<a href="https://www.google.com/search?tbm=isch&amp;q='+imageQuery+'" target="_blank" rel="noopener noreferrer">Photos on Google ↗</a>':''}<a href="https://www.google.com/search?q=${exitQuery}" target="_blank" rel="noopener noreferrer">Check exit on Google ↗</a></div>`
+ modal.innerHTML=closeBar(p.name)+photo(p,true)+'<small>'+p.category+' · '+p.area+', '+p.city+'</small><p>'+p.desc+'</p>'+
+  '<div class="lineInfo">'+lineInfo(p.station)+'</div>'+gateGuide(p)+
+  '<p class="sub">'+(p.pin?'Approximate area pin. Confirm the visitor entrance.':'Location pin awaiting verification.')+' Check access and hours before leaving.</p>'+
+  '<div class="row wrap">'+btn('Metro route','route:'+id,'primary')+mapAction(p)+btn(db.saved.includes(id)?'Unsave':'Save place','saved:'+id)+addAction(p)+btn('Share place','sharePlace:'+id)+
+  btn(db.visited.includes(id)?'Remove stamp':'Mark visited','visited:'+id)+'</div>'
  modal.scrollTop=0
- modal.innerHTML=closeBar(p.name)+photo(p,true)+`<small>${p.type} · ${p.station}</small><p>${desc}</p>${gateGuide(p)}${alternative}${research}<div class="row wrap">${btn('Metro route','route:'+p.id,'primary')}<a target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}">Open map ↗</a></div><p class="sub">Suggested station only. Check the final walk, hours and entry fees before leaving.</p><div class="row wrap">${['saved','visited'].map((k,i)=>btn(db[k].includes(id)?['Unsave','Remove stamp'][i]:['Save place','Mark visited'][i],k+':'+id)).join('')}</div>`
- if(!modal.open)modal.showModal();else $('dialog button')?.focus?.()
+ if(!modal.open)modal.showModal();else $('dialog button')?.focus?.({preventScroll:true})
 }
 function trip(r){
  const restriction=[r.n,r.path[0]].includes('Shankar Vihar')?'<p>Shankar Vihar is in a restricted area. Confirm entry and exit permission before travelling.</p>':''
@@ -355,6 +302,15 @@ function restore([from,to,mode]){
  Object.assign(s,{from,to,mode,cost:'',destinationId:undefined})
 }
 function openLink(){
+ if(location.hash.startsWith('#Together?')){
+  const params=new URLSearchParams(location.hash.split('?')[1])
+  const [a,b,n]=['a','b','meet'].map(k=>params.get(k))
+  const friends=params.getAll('friend'),starts=[a,b,...friends]
+  if(starts.length<=5&&starts.every(x=>stations.includes(x))&&meetings(starts).some(x=>x.n===n))Object.assign(s,{a,b,friends,pick:n})
+  else notice('Invalid meeting link. Choose your stations.')
+  history.replaceState(null,'','#Together')
+  return
+ }
  if(!location.hash.startsWith('#Metro?'))return
  const params=new URLSearchParams(location.hash.slice(7))
  const r=['from','to','mode'].map(k=>params.get(k))
@@ -375,51 +331,117 @@ function routeTools(){
  (db.routes.length?'<details><summary>Saved on this browser ('+db.routes.length+')</summary>'+db.routes.map(([a,b,m],i)=>btn(a+' → '+b+' · '+m,'reopen:'+i,'text')).join('')+'</details>':'')
 }
 function metro(){
- const place=points.has(s.destinationId)?around(s.to).find(p=>p.id===s.destinationId):venue(s.destinationId)
+ const place=venue(s.destinationId)
  const exit=(place?.station===s.to||place?.alternate===s.to)?gateGuide({...place,station:s.to}):''
  const path=paths(s.from,s.mode!=='Fewest segments')[s.to]
  const modes=preferences.map((t,i)=>btn(i?'Fewest changes':'Fewest stops & walks','mode:'+t,s.mode===t?'active':'')).join('')
  return banner('Plan a journey','Compare routes, follow the stops and plan your group fare.')+
   '<div class="panel controls">'+pair('from','to')+'<div class="filters">'+modes+'</div></div>'+
-  '<div class="columns"><div class="panel journey"><small>Your route</small>'+trip(path)+exit+routeTools()+btn('Explore '+s.to,'guide:'+s.to,'primary')+'</div><div>'+(path.stops?budget():'')+'<p class="sub">'+demo+'</p></div></div>'+
+  '<div class="columns"><div class="panel journey"><small>Your route</small>'+trip(path)+(path.legs.length?'<details><summary>Allow about '+allowance(path)+' min · estimate</summary>3 min per rail stop, 7 per change and 12 per walking link. Excludes waiting and final walks.</details>':'')+exit+routeTools()+btn('Explore '+s.to,'guide:'+s.to,'primary')+'</div><div>'+(path.stops?budget():'')+'<p class="sub">'+demo+'</p></div></div>'+
   '<details class="panel"><summary>Explore the network by line</summary>'+Object.entries(lines).map(([l,seq])=>'<div class="leg" style="border-color:'+lineColor(l)+'"><b>'+l+'</b><br>'+[...new Set(seq.split('|'))].map(n=>btn(n,'to:'+n,'text').replace('class="text"','style="display:inline;padding:5px" class="text"')).join(' · ')+'</div>').join('')+'</details>'
 }
-function together(){
- const choices=meet(s.a,s.b).slice(0,4),best=choices.find(x=>x.n===s.pick)||choices[0]
- return banner('Meet in the middle','Choose two starting stations to compare meeting points.')+
-  '<div class="panel controls">'+pair('a','b')+'<p>Stops and walking links for A / B</p><div class="filters">'+choices.map(c=>btn(c.n+' · '+c.a.legs.length+' / '+c.b.legs.length,'pick:'+c.n,c===best?'active':'')).join('')+'</div></div>'+
-  '<div class="panel"><small>Meet at</small><h2>'+best.n+'</h2><div class="duo">'+['a','b'].map(k=>'<div><b>'+k.toUpperCase()+' · '+s[k]+'</b>'+trip(best[k])).join('')+'</div><div class="row wrap">'+btn('Find date spots','dates:'+best.n,'primary')+btn('Browse nearby','guide:'+best.n)+'</div></div><p class="sub">'+demo+'</p>'+split()
+const groupStarts=()=>[s.a,s.b,...s.friends]
+function meetings(starts){
+ const routes=starts.map(n=>paths(n))
+ return stations.filter(n=>n!=='Shankar Vihar').map(n=>{
+  const trips=routes.map(r=>r[n])
+  const lengths=trips.map(t=>t.legs.length),max=Math.max(...lengths)
+  return {n,trips,lengths,score:3*max-Math.min(...lengths)}
+ }).sort((a,b)=>a.score-b.score).slice(0,4)
 }
-function split(){return '<div class="panel"><h3>Split a shared expense</h3><div class="row wrap"><label>Total ₹<input type="number" id="expense" min="0" step=".01" placeholder="Enter amount"></label><label>People<input type="number" min="2" max="100" value="2" id="people"></label></div><h3 id="share" aria-live="polite"></h3></div>'}
+function together(){
+ const starts=groupStarts(),choices=meetings(starts),best=choices.find(x=>x.n===s.pick)||choices[0]
+ const label=i=>'Person '+String.fromCharCode(65+i)
+ return banner('Meet in the middle','Compare meeting stations for two to five friends.')+
+  '<div class="panel controls">'+pair('a','b')+s.friends.map((n,i)=>'<div class="row wrap"><label>'+label(i+2)+select('friend'+i,stations,n,label(i+2))+'</label>'+btn('Remove','drop:'+i,'text','Remove '+label(i+2))+'</div>').join('')+
+  (starts.length<5?btn('+ Add person','choose:newFriend','text'):'')+
+  '<p>Stops and walking links per person, in order</p><div class="filters">'+choices.map(c=>btn(c.n+' · '+c.lengths.join(' / '),'pick:'+c.n,c===best?'active':'')).join('')+'</div></div>'+
+  '<div class="panel"><small>Meet at</small><h2>'+best.n+'</h2>'+btn('Invite friends','invite:'+best.n,'primary')+
+  '<p class="sub">The link includes all starts and the meeting station. Friends can edit their copy and share it back.</p>'+
+  '<div class="duo">'+best.trips.map((t,i)=>'<details '+(i<2?'open':'')+'><summary>'+label(i)+' · '+starts[i]+'</summary>'+trip(t)+'</details>').join('')+'</div><div class="row wrap">'+btn('Find date spots','dates:'+best.n)+btn('Browse nearby','guide:'+best.n)+'</div></div><p class="sub">'+demo+'</p>'+split()
+}
+function split(){return '<div class="panel"><h3>Split a shared expense</h3><div class="row wrap"><label>Total ₹<input type="number" id="expense" min="0" step=".01" placeholder="Enter amount"></label><label>People<input type="number" min="2" max="100" value="'+groupStarts().length+'" id="people"></label></div><h3 id="share" aria-live="polite"></h3></div>'}
+function proposed(){
+ return schedule(s.station,s.interest,db.picks.length||+s.visits,+s.hours,db.picks)
+}
 function day(){
- const local=categories.includes(s.interest)&&!types.includes(s.interest)
- const items=local?around(s.station).filter(p=>p.type===s.interest&&cityListing(p)).slice(0,+s.visits):itinerary(s.station,+s.visits,s.interest,inCity)
- return banner('Plan my day','Build a shortlist from your starting station.')+
- tourismLink('')+
- '<div class="panel controls dayControls"><label>Start'+select('station',stations,s.station,'Start')+'</label><label>Places'+select('visits',['2','3','4','5','6','8'],s.visits,'Places')+'</label><label>Interest'+select('interest',[...new Set([...types,...categories])],s.interest,'Interest')+'</label></div>'+
- '<p class="sub">'+(local?'Local picks sorted by distance from the station. Directions start at the station for each visit.':'Each leg starts at the previous station. Allow time for the final walk and return.')+'</p>'+
- '<div class="timeline">'+items.map((p,i)=>'<div class="panel visit"><div><small>Stop 0'+(i+1)+' · '+p.station+'</small><h2>'+p.name+'</h2>'+(local?km(p.metres)+' straight line':trip(p.route))+gateGuide(p)+btn('View place','place:'+p.id,'primary')+'</div>'+(photoId(p)>=0?'<div>'+photo(p,true)+'</div>':'')+'</div>').join('')+'</div>'+(items.length?'':'<p>Try another interest or starting station.</p>')
+ const items=proposed(),custom=db.picks.length
+ const omitted=db.picks.map(venue).filter(p=>!items.some(x=>x.id===p.id))
+ return banner('Plan my day','Pick your own stops or let the nearest metro connections guide you.')+
+ '<div class="panel"><div class="fields"><label>Start'+select('station',stations,s.station,'Start')+'</label>'+
+ '<label>Hours'+select('hours',['3','4','6','8','10','12'],s.hours,'Hours')+'</label>'+
+ '<label>Budget goal ₹<input id="goal" type="number" min="0" max="100000" step="1" value="'+(s.goal??'')+'" placeholder="Optional"></label>'+
+ (custom?'':'<label>Up to'+select('visits',['2','3','4','5','6','8'],s.visits,'Places')+'</label><label>Interest'+select('interest',themes,s.interest,'Interest')+'</label>')+
+ '</div><div class="row wrap">'+btn('Choose places','openTrips','primary')+db.picks.map(id=>btn(venue(id).name+' ×','add:'+id,'','Remove '+venue(id).name)).join('')+'</div></div>'+
+ '<div class="row wrap between"><h2>'+items.length+' stops · '+(items.at(-1)?.used||0)+' min planned</h2><div class="row wrap">'+(items.length?btn(db.plan?'Update saved day':'Save itinerary','savePlan','primary')+btn('Share itinerary','sharePlan'):'')+'</div></div>'+
+ '<p id="goalHint" role="status">'+goalText(items.length)+'</p>'+
+ '<details class="panel"><summary>How time is estimated</summary>Allow 60 minutes per visit, 30 minutes for getting to and from the venue, 3 minutes per rail stop, 7 per change and 12 per walking transfer. These are planning buffers. Actual walks, waiting, opening hours and your return trip are not calculated.</details>'+
+ (omitted.length?'<p role="status">Left out · '+omitted.map(p=>p.name+(p.pin?' (increase duration)':' (pin pending review)')).join(', ')+'</p>':'')+
+ '<div class="timeline">'+items.map((p,i)=>'<div class="panel visit"><div><small>Stop '+(i+1)+' · '+p.station+'</small><h2>'+p.name+'</h2>'+trip(p.route)+
+ '<details><summary>Last mile</summary>'+gateGuide(p)+'</details><div class="row wrap">'+btn('View place','place:'+p.id,'primary')+mapAction(p)+'</div></div><div>'+photo(p,true)+'</div></div>').join('')+'</div>'+(items.length?'':'<p>Try more time, a closer start or another interest.</p>')
+}
+function goalText(n){
+ return s.goal!=null&&n?'₹'+Math.floor(s.goal/n)+' per stop if divided equally, including transport. A spending goal only.':'Fares and admission costs are not included.'
+}
+function questCard(q,visited){
+ const stops=q.ids.map(venue),p=stops[0],count=q.ids.filter(id=>visited.includes(id)).length
+ const done=count===stops.length,started=db.started.includes(q.id)
+ return '<article class="quest">'+photo(p)+'<div><small>'+(done?'Completed · ':started?'In progress · ':'')+(stops.length===2?'Easy':'Moderate')+' · Est. '+q.time+'</small><h3>'+q.name+'</h3><p>'+q.desc+'</p>'+
+ '<div class="sub">'+[...new Set(stops.flatMap(p=>p.lines))].join(' · ')+'</div><progress max="'+stops.length+'" value="'+count+'"></progress>'+
+ '<div>'+count+' / '+stops.length+' destinations · '+(done?'Badge earned':'Earn a badge')+'</div>'+
+ '<div class="row wrap">'+btn(done?'View badge':started?'Continue':'Start quest','quest:'+q.id,'primary')+
+ (done?btn('Share','shareQuest:'+q.id):btn(db.later.includes(q.id)?'Unsave':'Save for later','later:'+q.id,'text'))+'</div></div></article>'
+}
+function showQuest(q){
+ const done=q.ids.every(id=>db.visited.includes(id))
+ modal.innerHTML=closeBar(q.name)+(done?'<div class="medal">'+seal(venue(q.ids[0]))+q.name+' · Earned</div>':'')+
+ '<p>'+q.desc+'</p>'+q.ids.map(id=>{
+  const p=venue(id)
+  return '<div class="row wrap between questStop"><div><b>'+(db.visited.includes(id)?'✓ ':'')+p.name+'</b><div class="sub">'+p.station+' · '+p.lines.join(' / ')+'</div></div><div class="row">'+mapAction(p)+btn('Open','place:'+id,'','Open '+p.name)+'</div></div>'
+ }).join('')+(done?btn('Share achievement','shareQuest:'+q.id,'primary'):btn('Plan these stops','questDay:'+q.id,'primary'))
+ if(!modal.open)modal.showModal()
+}
+function stamp(p){
+ const date=db.dates[p.id]
+ modal.innerHTML=closeBar(p.name)+'<div class="medal">'+seal(p)+p.city+'</div><h3>'+p.station+'</h3><div class="lineInfo">'+lineInfo(p.station)+'</div><p>Collected · '+(date?new Date(date).toLocaleDateString('en-IN',{dateStyle:'long'}):'Date unavailable')+'</p><p>Self-reported visit · Location not verified</p>'+btn('View place','place:'+p.id,'primary')
+ modal.showModal()
 }
 function passport(){
- const saved=db.saved.map(venue).filter(Boolean),visited=db.visited.map(venue).filter(Boolean)
- const tripsSaved=getaways.filter(p=>p.id&&db.trips.includes(p.id))
- return banner('My passport','Your collection stays in this browser.')+
+ const saved=db.saved.map(venue),visited=db.visited.map(venue)
+ const {rank,stops,lines,complete}=progress(visited)
+ const archive=db.archived.saved.length+db.archived.visited.length
+ const order=q=>db.started.includes(q.id)?0:db.later.includes(q.id)?1:2
+ const sorted=quests.slice().sort((a,b)=>order(a)-order(b))
+ return banner('My passport',rank+' · '+stops.size+' stations · '+complete.length+' badges')+
  (storageWarning?'<p role="status">Storage unavailable. Saves may last only this session.</p>':'')+
- '<div class="passportTools row wrap between">'+btn('Privacy & data','privacy','text')+(saved.length+visited.length+tripsSaved.length+db.routes.length?btn('Clear Passport','clearPassport','text'):'')+'</div>'+
- '<div class="stats">'+[[saved.length+tripsSaved.length,'Saved places'],[visited.length,'Visited'],[db.routes.length,'Routes']].map(([n,t])=>'<div><strong>'+n+'</strong>'+t+'</div>').join('')+'</div>'+
- (tripsSaved.length?stationCards(tripsSaved):'')+
- '<div class="panel"><h3>Travel stamps · '+visited.length+'</h3>'+(visited.map(p=>btn(p.name,'place:'+p.id,'stamp')).join(' ')||'<p>Open a place and mark it visited to collect your first stamp.</p>')+'</div>'+
+ '<div class="passportTools row wrap between">'+btn('Privacy & data','privacy','text')+(archive||db.saved.length||db.visited.length||db.routes.length||db.picks.length||db.plan||db.started.length||db.later.length?btn('Clear Passport','clearPassport','text'):'')+'</div>'+
+ (archive?'<p>'+archive+' previous saves or visits are archived on this device pending review.</p>':'')+
+ (db.plan?'<div class="panel"><h3>Saved day from '+db.plan.start+'</h3><p>'+db.plan.ids.map(id=>venue(id).name).join(' → ')+'</p>'+btn('Open saved day','restorePlan')+'</div>':'')+
+ '<div class="stats">'+[[saved.length,'Saved places'],[visited.length,'Visits'],[db.routes.length,'Routes']].map(([n,t])=>'<div><strong>'+n+'</strong>'+t+'</div>').join('')+'</div>'+
+ '<details class="panel"><summary>Station collection · '+lines.size+' lines connected</summary><p>Based on the suggested stations of your self-reported visits. Levels at 1, 4, 10 and 20 distinct stations.</p>'+
+ cities.map(c=>'<p>'+c+' · '+visited.filter(p=>p.city===c).length+' / '+catalog.filter(p=>p.city===c).length+' places</p>').join('')+
+ [...lines].map(l=>'<p><b>'+l+'</b> · '+[...stops].filter(n=>stationLines[n].includes(l)).join(', ')+'</p>').join('')+'</details>'+
+ '<h2>Travel stamps</h2><div class="stamps">'+(visited.map(p=>btn(seal(p)+'<b>'+p.name+'</b><small>'+p.city+'</small>','stamp:'+p.id,'souvenir')).join('')||'<p>Open a place and tap Mark visited for your first stamp.</p>')+'</div>'+
+ (complete.length?'<h2>Achievements</h2><div class="stamps">'+complete.map(q=>btn(seal(venue(q.ids[0]))+q.name,'quest:'+q.id,'medal')).join('')+'</div>':'')+
+ '<h2>City quests</h2><div class="grid curated">'+sorted.slice(0,s.questLimit).map(q=>questCard(q,db.visited)).join('')+'</div>'+
+ (s.questLimit<quests.length?btn('All quests','allQuests','expand'):'')+
  (db.routes.length?'<div class="panel"><h3>My routes</h3>'+db.routes.map(([a,b,m],i)=>'<div class="row between savedRoute">'+btn(a+' → '+b+' · '+m,'passportRoute:'+i,'text')+btn('Remove','removeRoute:'+i,'text','Remove '+a+' to '+b)+'</div>').join('')+'</div>':'')+
  '<h2>Saved places</h2>'+(saved.length?cards(saved):btn('Explore Delhi NCR','nav:Discover','primary'))
 }
+async function share(text){
+ try{if(navigator.share)return await navigator.share({title:'MetroMitra',text})}
+ catch(e){if(e.name==='AbortError')return}
+ try{await navigator.clipboard.writeText(text);notice('Copied to clipboard')}
+ catch{prompt('Copy to share',text)}
+}
 function her(){
  const contacts=[['Emergency · India','112'],['Women’s helpline · Delhi','1091'],['Delhi Metro · charges apply','155370'],['CISF Metro security','155655']]
- return '<div class="assistance"><div class="eyebrow">'+icon('Her')+' Delhi NCR</div><h1>MetroMitra Her</h1><p>Call opens your device’s calling app where supported. You can also copy a number.</p></div><div class="helplines">'+contacts.map(([t,n])=>`<div class="contact"><div>${t}<strong>${n}</strong></div><div class="row">${btn('Copy','copy:'+n,'','Copy '+n)}<a class="btn" href="tel:${n}" aria-label="Call ${n}">Call</a></div></div>`).join('')+'</div><p>Local services may differ in Noida and Gurugram.</p><div class="row wrap"><a href="https://112.gov.in/">112 India ↗</a><a href="https://traffic.delhipolice.gov.in/en/helpline-number">Delhi Police ↗</a><a href="https://delhimetrorail.com/emergency-helpline-numbers">DMRC ↗</a></div>'
+ return '<div class="assistance"><div class="eyebrow">'+icon('Her')+' Delhi NCR</div><h1>MetroMitra Her</h1><p>Call opens your device’s calling app where supported. You can also copy a number.</p></div><div class="helplines">'+contacts.map(([t,n])=>`<div class="contact"><div>${t}<strong>${n}</strong></div><div class="row">${btn('Copy','copy:'+n,'','Copy '+n)}<a class="btn" href="tel:${n}" aria-label="Call ${t} on ${n}">Call</a></div></div>`).join('')+'</div><p>Local services may differ in Noida and Gurugram.</p><div class="row wrap"><a href="https://112.gov.in/">112 India ↗</a><a href="https://traffic.delhipolice.gov.in/en/helpline-number">Delhi Police ↗</a><a href="https://delhimetrorail.com/emergency-helpline-numbers">DMRC ↗</a></div>'
 }
 function render(){
  const name=page()
  document.title=(name==='Getaways'?'Places by station':name==='Tourism'?'Delhi by metro':name)+' · MetroMitra'
- $('header').innerHTML=btn('<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#164b3d"/><path d="M8 29V11L20 24L32 11V29" stroke="#fff6de" fill="none" stroke-width="3"/><circle cx="20" cy="24" r="3.5" fill="#ff975d"/></svg>MetroMitra','nav:Discover','brand')+'<button class="menu" aria-controls="navigation" aria-expanded="false" data-act="menu">Menu '+icon('down')+'</button><nav id="navigation">'+tabs.map(t=>btn((t==='Her'?icon(t):'')+t,'nav:'+t,name===t?'active':'')).join('')+'</nav><div class="tag">'+icon('pin')+' Delhi NCR</div>'
+ $('header').innerHTML=btn('<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#164b3d"/><path d="M8 29V11L20 24L32 11V29" stroke="#fff6de" fill="none" stroke-width="3"/><circle cx="20" cy="24" r="3.5" fill="#ff975d"/></svg>MetroMitra','nav:Discover','brand')+'<button class="menu" aria-controls="navigation" aria-expanded="false" data-act="menu">Menu '+icon('down')+'</button><nav id="navigation">'+tabs.map(t=>btn((t==='Her'?icon(t):'')+(t==='Passport'?'My Passport':t),'nav:'+t,name===t?'active':'')).join('')+'</nav><div class="tag">'+icon('pin')+' Delhi NCR</div>'
  $('main').innerHTML=name==='Discover'?home():'<section class="content narrow">'+(name==='Getaways'?trips:name==='Tourism'?tourism:[home,together,metro,day,passport,her][tabs.indexOf(name)])()+'</section>'
  $('nav .active')?.setAttribute?.('aria-current','page')
  for(const button of document.querySelectorAll?.('.filters button:is([data-act^=mode],[data-act^=filter],[data-act^=kind],[data-act^=pick],[data-act^=day]),.switcher button')||[]){
@@ -446,25 +468,65 @@ document.onclick=async e=>{
    return
  }
  const [k,v]=act.split(':')
+ const id=Number(v),q=quests[id]
+ if(k==='allQuests'){s.questLimit=quests.length;return render()}
+ if(k==='quest'&&q){
+  if(!db.started.includes(id)){db.started.push(id);persist();render()}
+  return showQuest(q)
+ }
+ if(k==='questDay'&&q){
+  db.picks=[...q.ids];s.hours='12';persist();return go('Plan My Day')
+ }
+ if(k==='later'&&q){
+  db.later=db.later.includes(id)?db.later.filter(i=>i!==id):db.later.concat(id)
+  persist();return render()
+ }
+ if(k==='shareQuest'&&q&&q.ids.every(i=>db.visited.includes(i)))return share('I completed '+q.name+' on MetroMitra! '+q.ids.map(i=>venue(i).name).join(' → '))
+ if(k==='stamp'&&db.visited.includes(id))return stamp(venue(id))
+ if(k==='sharePlace'&&validPlace(id)){
+  const p=venue(id)
+  return share(p.name+' · '+p.city+' via '+p.station+' Metro '+(mapLink(id)||''))
+ }
+ if(k==='add'&&validPlace(id)){
+  const remove=db.picks.includes(id)
+  if(!remove&&db.picks.length>=8){
+   if(modal.open)modal.close()
+   return notice('Your day has eight places. Remove one first.')
+  }
+  db.picks=remove?db.picks.filter(i=>i!==id):db.picks.concat(id)
+  persist();render()
+  if(modal.open)detail(id)
+  if(!storageWarning)notice(remove?'Removed from your day':'Added to Plan My Day')
+  return
+ }
+ if(k==='savePlan'){
+  const items=proposed()
+  if(!items.length)return
+  db.plan={start:s.station,ids:items.map(p=>p.id),hours:+s.hours,budget:s.goal??null}
+  persist();render();if(!storageWarning)notice('Day saved in My Passport');return
+ }
+ if(k==='restorePlan'&&db.plan){
+  s.station=db.plan.start;s.hours=String(db.plan.hours);s.goal=db.plan.budget
+  db.picks=[...db.plan.ids];persist();return go('Plan My Day')
+ }
+ if(k==='sharePlan')return share('MetroMitra · From '+s.station+' · '+s.hours+' h'+(s.goal!=null?' · Budget goal ₹'+s.goal:'')+'\n'+proposed().map(p=>p.name+' via '+p.station+' '+mapLink(p.id)).join('\n'))
+ if(k==='resetTrips'){Object.assign(tripFilters,{city:'All',line:'All',theme:'All',category:'All',query:'',limit:6});return render()}
+ if(k==='moreTrips'){tripFilters.limit+=6;$('#tripResults').innerHTML=tripResults();return}
+ if(k==='drop'&&s.friends[id]){s.friends.splice(id,1);s.pick='';return render()}
+ if(k==='invite'){
+  const params=new URLSearchParams({a:s.a,b:s.b,meet:v})
+  for(const friend of s.friends)params.append('friend',friend)
+  return share('Meet at '+v+' · Edit starts and share an updated link\n'+location.origin+location.pathname+'#Together?'+params)
+ }
+
  if(k==='menu'){
   const button=$('.menu')
   button.setAttribute('aria-expanded',button.getAttribute('aria-expanded')==='true'?'false':'true')
   return
  }
  if(k==='openTrips'){
-   Object.assign(tripFilters,{query:getaways.find(p=>p.id===+v)?.name||'',city:''})
+   Object.assign(tripFilters,{query:'',city:'All',line:'All',category:'All',theme:'All',limit:6})
    return go('Getaways')
- }
- if(k==='saveTrip'&&getaways.some(p=>p.id===+v)){
-   const index=db.trips.indexOf(+v)
-   if(index<0)db.trips.push(+v)
-   else db.trips.splice(index,1)
-   persist()
-   if(page()==='Passport')return render()
-   const button=e.target.closest('button')
-   button.textContent=index<0?'✓ Saved':'Save'
-   button.setAttribute('aria-pressed',String(index<0))
-   return
  }
  if(k==='tour'||k==='tourSight'){
    tourQuery=k==='tour'?v:attractions[+v].name
@@ -488,7 +550,7 @@ document.onclick=async e=>{
    return
  }
  if(k==='clearPassport'){
-   modal.innerHTML=closeBar('Clear Passport?')+'<p>Remove all saved places, visits and routes from this browser? This cannot be undone.</p><div class="row wrap">'+btn('Cancel','close')+btn('Clear all','confirmClear','danger')+'</div>'
+   modal.innerHTML=closeBar('Clear Passport?')+'<p>Remove all places, visits, archived records, quests, plans and routes from this browser? This cannot be undone.</p><div class="row wrap">'+btn('Cancel','close')+btn('Clear all','confirmClear','danger')+'</div>'
    modal.showModal()
    return
  }
@@ -506,24 +568,20 @@ document.onclick=async e=>{
  if(['reopen','mode','to','swap'].includes(k))unlinkRoute()
  if(k==='reopen'){restore(db.routes[+v]);render();return scrollTo(0,0)}
  if(k==='day'){s.reduced=v==='holiday';return render()}
- if(k==='quick'){s.area='picks';s.filter=v;s.range='All';render();return $('#guide').scrollIntoView()}
+ if(k==='quick'){s.limit=6;s.filter=v;s.range='All';render();return $('#guide').scrollIntoView()}
  if(k==='passportRoute'){restore(db.routes[+v]);return go('Metro')}
- if(k==='kind'&&!categories.includes(v))return
- if(k==='kind'||k==='localMore'){
-  if(k==='kind'){s.kind=v;s.localLimit=8}else s.localLimit+=8
-  const y=window.scrollY
-  render()
-  if(k==='kind')$('#near')?.scrollIntoView()
-  else scrollTo(0,y)
-  return
- }
- if(k==='tab'){s.area=v;render();return $('#guide').scrollIntoView()}
  if(k==='nav'&&tabs.includes(v))return go(v)
  if(k==='choose')return picker(v)
  if(k==='chooseStation'){
    modal.close()
+   if(choosing==='newFriend'||choosing.startsWith('friend')){
+     if(!stations.includes(v))return
+     if(choosing==='newFriend'&&s.friends.length<3)s.friends.push(v)
+     else if(choosing!=='newFriend')s.friends[Number(choosing.slice(6))]=v
+     s.pick='';return render()
+   }
    if(choosing==='guide'){
-     s.localLimit=8;s.kind='All';s.area='picks'
+     s.limit=6
      s.filter='All';s.range='All';changeStation('station',v)
      return $('#guide').scrollIntoView({behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
    }
@@ -532,34 +590,35 @@ document.onclick=async e=>{
    return
  }
  if(k==='close')return modal.close()
- if(k==='more'){const y=window.scrollY;s.limit+=12;render();scrollTo(0,y);return}
- const placeKey=points.has(v)?v:Number(v)
+ if(k==='more'){const y=window.scrollY;s.limit+=6;render();scrollTo(0,y);return}
+ const placeKey=Number(v)
  if(['saved','visited','place','route'].includes(k)&&!validPlace(placeKey))return
- if(k==='closest'&&points.has(v)){s.searchPlace=v;return detail(v)}
- if(k==='place'){
-   s.searchPlace=points.has(v)&&modal.open&&$('dialog input')?v:null
-   return detail(placeKey)
- }
+ if(k==='place')return detail(placeKey)
  if(k==='saved'||k==='visited'){
  const list=db[k],idx=list.indexOf(placeKey)
  if(idx<0)list.push(placeKey);else list.splice(idx,1)
- persist()
- if(page()==='Getaways'&&k==='saved'){
-   const button=e.target.closest('button')
-   button.textContent=idx<0?'✓ Saved':'Save'
-   button.setAttribute('aria-pressed',String(idx<0))
-   return
+ if(k==='saved')persist()
+ if(k==='visited'){
+  if(idx<0)db.dates[placeKey]=new Date().toISOString()
+  else delete db.dates[placeKey]
+  persist()
+  const earned=idx<0&&quests.filter(q=>q.ids.includes(placeKey)&&q.ids.every(i=>db.visited.includes(i)))
+  modal.close();render()
+  if(!storageWarning)notice(idx>=0?'Stamp removed':earned.length?'Badge unlocked · '+earned.map(q=>q.name).join(', '):'Stamp collected · '+venue(placeKey).name)
+  return
  }
+ render()
  if(modal.open)detail(placeKey)
  else if(!storageWarning)notice(idx<0?'Saved to Passport':'Removed from Passport')
+ return
  }else if(['station','guide','dates','explore'].includes(k)){
- if(v){s.localLimit=8;s.kind='All';s.area='picks';s.station=v;s.filter=k==='dates'?'Dates':'All';s.range='All'}
+ if(v){s.limit=6;s.station=v;s.filter=k==='dates'?'Dates':'All';s.range='All'}
  if(page()!=='Discover')history.pushState(null,'','#Discover')
  modal.close();render();return $('#guide').scrollIntoView({behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
  }else if(k==='route'){
    s.destinationId=placeKey
    s.from=s.station
-   s.to=points.has(v)?(s.searchPlace===v?nearest(v):venue(v)).station:discover(s.station).find(p=>p.id===placeKey).station
+   s.to=venue(placeKey).station
    s.cost=''
    go('Metro')
    if(s.from===s.to)return picker('from')
@@ -580,26 +639,31 @@ document.onclick=async e=>{
  }
  else if(k==='to'&&stations.includes(v)){delete s.destinationId;s.to=v;s.cost='';scrollTo(0,0)}
  else if(k==='pick'&&stations.includes(v))s.pick=v
- else if(k==='filter'&&types.includes(v)){s.filter=v;s.limit=12}
+ else if(k==='filter'&&types.includes(v)){s.filter=v;s.limit=6}
  else return
  render()
 }
 document.onchange=e=>{
- if(e.target.id==='trip-city'){
-   tripFilters.city=e.target.value
-   $('#tripResults').innerHTML=tripResults()
-   return
- }
  const k=e.target.dataset.key;if(!k)return
  if(['from','to','a','b','station'].includes(k))return changeStation(k,e.target.value)
- const choices={range:['All distances','At station','Nearby','Farther'],visits:['2','3','4','5','6','8'],interest:[...types,...categories]}
+ if(k.startsWith('browse-')){
+  const key=k.slice(7)
+  if(['city','line','category','theme'].includes(key)){tripFilters[key]=e.target.value;tripFilters.limit=6;$('#tripResults').innerHTML=tripResults()}
+  return
+ }
+ const choices={hours:['3','4','6','8','10','12'],range:['All distances','At station','Nearby','Farther'],visits:['2','3','4','5','6','8'],interest:themes}
  if(!Object.hasOwn(choices,k)||!choices[k].includes(e.target.value))return
  s[k]=e.target.value==='All distances'?'All':e.target.value
  render()
 }
 document.oninput=e=>{
  const k=e.target.id
- if(k==='tripQuery'){tripFilters.query=e.target.value;$('#tripResults').innerHTML=tripResults();return}
+ if(k==='goal'){
+  s.goal=e.target.value&&e.target.validity.valid?+e.target.value:null
+  $('#goalHint').textContent=e.target.validity.valid?goalText(proposed().length):'Enter a whole amount from ₹0 to ₹100,000.'
+  return
+ }
+ if(k==='tripQuery'){tripFilters.limit=6;tripFilters.query=e.target.value;$('#tripResults').innerHTML=tripResults();return}
  if(k==='tourSearch'){tourQuery=e.target.value;$('#tourResults').innerHTML=tourList(tourQuery);return}
  if(k==='card'){s.card=e.target.checked;return render()}
  if(['cost','count','round'].includes(k)){s[k]=k==='round'?e.target.checked:e.target.value;calculate()}
@@ -611,7 +675,7 @@ document.oninput=e=>{
 window.onstorage=e=>{
  if(e.key!==storageKey&&e.key!==null)return
  db=readPassport(e.newValue)
- if(page()==='Passport'||page()==='Getaways'||page()==='Metro'||page()==='Discover'){
+ if(page()==='Plan My Day'||page()==='Passport'||page()==='Getaways'||page()==='Metro'||page()==='Discover'){
    modal.close()
    render()
  }
@@ -622,6 +686,13 @@ document.onkeydown=e=>{
    $('.menu').focus()
  }
 }
+document.addEventListener?.('error',e=>{
+ if(e.target.matches?.('main img,dialog img')){
+  const fallback=document.createElement('div')
+  fallback.className='missingPhoto';fallback.textContent='Photo unavailable'
+  e.target.replaceWith(fallback)
+ }
+},true)
 openLink()
 window.onhashchange=()=>{openLink();modal.close();render();scrollTo(0,0)}
 render()
