@@ -1,4 +1,4 @@
-# MetroMitra
+# MetroMitra 
 
 Plan a metro journey across Delhi NCR, choose a meeting point and explore places near a station. MetroMitra runs in the browser without an account, location permission or an API key.
 
