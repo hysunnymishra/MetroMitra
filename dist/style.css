@@ -269,3 +269,17 @@ body:has(.narrow) nav .active{color:white;background:#173e35;border-color:transp
 .closeStation button{margin-top:10px}
 .venueLinks a,.photoCredit a{text-underline-offset:2px}
 .switcher .on:focus-visible,.filters button:focus-visible{outline:3px solid #ba6840}
+
+/* Delhi Tourism station index */
+.tourLink{background:#e6eee6;color:#164b3d;border:1px solid #c5d8ca;margin:18px 0 0;border-radius:24px}
+.tour a{text-underline-offset:3px}
+.tourSearch{margin-top:20px}
+.tourSearch input{min-width:0;flex:1;font-size:16px}
+.tourGroup{background:#fffefa;border:1px solid #dddcd2;border-radius:18px;margin:10px 0;padding:0 20px}
+.tourGroup summary{font-weight:700;font-size:18px;padding:17px 0}
+.tourGroup small{color:#50665a}
+.tourGroup .row{margin:14px 0}
+.tourGroup ul{list-style:none;padding:0}
+.tourGroup li{display:flex;align-items:center;justify-content:space-between;gap:14px;border-top:1px solid #e7e6de;padding:6px 0}
+.tourGroup li a{flex-shrink:0;padding:12px 0}
+.tourGroup li button.text{display:inline-flex;text-decoration:underline;font-size:14px}

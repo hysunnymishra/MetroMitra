@@ -1,3 +1,4 @@
+import {sourceURL,groups,attractions,findSights} from './tourism.mjs'
 import {categories,around,nearest,points,km} from './local.mjs'
 import {nearbyLink,locality,stationGuide} from './guide.mjs'
 import {aquaEstimate,reducedDay,fareSource} from './fares.mjs'
@@ -20,7 +21,7 @@ let db={routes:[],saved:[],visited:[]},timer
 try{Object.assign(db,JSON.parse(localStorage.getItem('mitra1')))}catch{}
 function persist(){try{localStorage.setItem('mitra1',JSON.stringify(db))}catch{notice('Storage unavailable. Changes last this session.')}}
 function notice(t){$('aside').textContent=t;clearTimeout(timer);timer=setTimeout(()=>$('aside').textContent='',2600)}
-const page=()=>tabs.find(x=>encodeURIComponent(x)===location.hash.slice(1))||tabs[0]
+const page=()=>location.hash==='#Tourism'?'Tourism':tabs.find(x=>encodeURIComponent(x)===location.hash.slice(1))||tabs[0]
 function go(name){modal.close();location.hash=name;render();scrollTo(0,0)}
 
 function gateHint(p){
@@ -72,9 +73,44 @@ function directory(){
  ${rows.length>limit?btn('Show more nearby','localMore','expand'):''}</div>`
 }
 function banner(title,line){
- const id=({'Together':0,'Metro':13,'Plan My Day':9,'Passport':4})[page()]
+ const id=({'Together':0,'Metro':13,'Plan My Day':9,'Passport':4,'Tourism':9})[page()]
  return `<div class="lead" style="--cover:url(${photos[id].src})"><div class="eyebrow">Delhi NCR · ${page()}</div><h1>${title}</h1><p>${line}</p></div>${photoCredit(id)}`
 }
+function tourismLink(station){
+ const count=groups.find(g=>g.station===station)?.sights.length
+ return btn(count?'Delhi Tourism · '+count+' '+(count===1?'sight':'sights')+' →':'Delhi Tourism itinerary →','tour:'+(count?station:''),'tourLink')
+}
+
+function tourList(query){
+ const results=findSights(query)
+ const sections=groups.map(({station,sourceName})=>{
+   const sights=results.filter(p=>p.station===station)
+   if(!sights.length)return ''
+   const alias=sourceName===station?'':' · Listed as '+sourceName
+   return `<details class="tourGroup" ${query.trim()?'open':''}>
+     <summary>${station} <small>· ${sights.length}</small></summary>
+     <div class="lineInfo">${lineInfo(station)}${alias}</div>
+     <div class="row wrap">${btn('Route to station','tourRoute:'+station,'primary')}${btn('Station guide','guide:'+station)}</div>
+     <ul>${sights.map(p=>{
+        const pick=places.find(place=>place.name.replaceAll('’',"'")===p.name.replaceAll('’',"'"))
+        return `<li><div>${p.name}${pick?' '+btn('View guide','place:'+pick.id,'text'):''}</div>
+          <a href="${p.map}" target="_blank" rel="noopener noreferrer" aria-label="Find ${p.name} on Google Maps">Map ↗</a></li>`
+     }).join('')}</ul>
+   </details>`
+ }).join('')
+ return '<p role="status">'+(results.length?results.length+' '+(results.length===1?'sight':'sights')+' · Select a station to see places':'No results. Try a shorter name or clear the search.')+'</p>'+sections
+}
+
+let tourQuery=''
+function tourism(){
+ return banner('Delhi by metro',groups.length+' stations · '+attractions.length+' sights')+
+ `<div class="tour">
+ <p>Station suggestions from <a href="${sourceURL}" target="_blank" rel="noopener">Delhi Tourism ↗</a>. A closer stop may exist. Check the onward journey and visitor access before you leave.</p>
+ <div class="row">${btn('← Discover','nav:Discover')}<a href="https://www.delhitourism.gov.in/transport/metro_rail.html" target="_blank" rel="noopener">Metro information ↗</a></div>
+ <div class="row tourSearch"><input type="search" aria-label="Search the Delhi Tourism itinerary" placeholder="Station or sight" maxlength="80" id="tourSearch">${btn('Show all','tourClear')}</div>
+ <div id="tourResults">${tourList(tourQuery)}</div></div>`
+}
+
 function home(){
  const range=['All distances','At station','Nearby','Farther']
  const list=discover(s.station,s.filter,s.range==='At station'?'All':s.range)
@@ -90,6 +126,7 @@ function home(){
  <section class="content" id="guide"><div class="row between heading"><div><div class="eyebrow">${locality(s.station)} · Station guide</div>
  <h2>Explore from ${s.station}</h2><div class="lineInfo">${lineInfo(s.station)}${guideURL?'<a href="'+guideURL+'" target="_blank" rel="noopener">Station details · MetroYatra ↗</a>':''}</div></div>
  <div class="row wrap tools">${btn('Change station '+icon('down'),'choose:guide')}${s.area==='near'?'':select('range',range,s.range==='All'?range[0]:s.range,'Distance')}</div></div>
+ ${tourismLink(s.station)}
  <div class="switcher">${btn('Station picks','tab:picks',s.area==='near'?'':'on')}${btn('Food, hotels & more','tab:near',s.area==='near'?'on':'')}</div>
  ${s.area==='near'?directory():`<div class="filters">${types.map((t,i)=>btn(icon(t)+['All places','Date spots','Nature','Heritage','Food & cafés','Art','Shopping','Sports'][i],'filter:'+t,t===s.filter?'active':'')).join('')}</div>
  ${s.range==='Farther'?'':here.length?cards(here) :'<p>No matching station picks. Browse the local directory below.</p>'}
@@ -140,8 +177,15 @@ function picker(key='guide'){
      optionsMarkup+=results.map((p,i)=>'<button class="option" role="option" tabindex="-1" id="result-'+(matches.length+i)+'" data-act="place:'+p.id+'"><span>'+p.name+'<span class="lineInfo">'+p.station+' · '+locality(p.station)+'</span></span>'+icon('pin')+'</button>').join('')
      matches=matches.concat(results)
    }
+   if(key==='guide'&&word.length>=3){
+     const hits=findSights(query,false)
+     for(const hit of hits){
+       optionsMarkup+='<button class="option" role="option" tabindex="-1" id="result-'+matches.length+'" data-act="tourSight:'+attractions.indexOf(hit)+'"><span>'+hit.name+'<span class="lineInfo">Delhi Tourism · '+hit.station+'</span></span>'+icon('arrow')+'</button>'
+       matches.push(hit)
+     }
+   }
    list.innerHTML=optionsMarkup
-   $('#matches').textContent=results.length?matches.length+' results':matches.length?matches.length+' station'+(matches.length===1?'':'s')+' · Delhi NCR':'No station found. Try a shorter name or sector number.'
+   $('#matches').textContent=results.length||matches.some(m=>typeof m==='object')?matches.length+' results':matches.length?matches.length+' station'+(matches.length===1?'':'s')+' · Delhi NCR':'No station found. Try a shorter name or sector number.'
    list.scrollTop=0
    focusRow(0)
  }
@@ -272,6 +316,7 @@ function day(){
  const local=categories.includes(s.interest)&&!types.includes(s.interest)
  const items=local?around(s.station).filter(p=>p.type===s.interest).slice(0,+s.visits):itinerary(s.station,+s.visits,s.interest)
  return banner('Plan my day','Build a shortlist from your starting station.')+
+ tourismLink('')+
  '<div class="panel controls dayControls"><label>Start'+select('station',stations,s.station,'Start')+'</label><label>Places'+select('visits',['2','3','4','5','6','8'],s.visits,'Places')+'</label><label>Interest'+select('interest',[...new Set([...types,...categories])],s.interest,'Interest')+'</label></div>'+
  '<p class="sub">'+(local?'Local picks sorted by distance from the station. Directions start at the station for each visit.':'Each leg starts at the previous station. Allow time for the final walk and return.')+'</p>'+
  '<div class="timeline">'+items.map((p,i)=>'<div class="panel visit"><div><small>Stop 0'+(i+1)+' · '+p.station+'</small><h2>'+p.name+'</h2>'+(local?km(p.metres)+' straight line':trip(p.route))+gateGuide(p)+btn('View place','place:'+p.id,'primary')+'</div>'+(photoId(p)>=0?'<div>'+photo(p,true)+'</div>':'')+'</div>').join('')+'</div>'+(items.length?'':'<p>Try another interest or starting station.</p>')
@@ -291,7 +336,8 @@ function her(){
 function render(){
  const name=page()
  $('header').innerHTML=btn('<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#164b3d"/><path d="M8 29V11L20 24L32 11V29" stroke="#fff6de" fill="none" stroke-width="3"/><circle cx="20" cy="24" r="3.5" fill="#ff975d"/></svg>MetroMitra','nav:Discover','brand')+'<button class="menu" aria-controls="navigation" aria-expanded="false" data-act="menu">Menu '+icon('down')+'</button><nav id="navigation">'+tabs.map(t=>btn((t==='Her'?icon(t):'')+t,'nav:'+t,name===t?'active':'')).join('')+'</nav><div class="tag">'+icon('pin')+' Delhi NCR</div>'
- $('main').innerHTML=name==='Discover'?home():'<section class="content narrow">'+[home,together,metro,day,passport,her][tabs.indexOf(name)]()+'</section>'
+ $('main').innerHTML=name==='Discover'?home():'<section class="content narrow">'+(name==='Tourism'?tourism:[home,together,metro,day,passport,her][tabs.indexOf(name)])()+'</section>'
+ if(name==='Tourism')$('#tourSearch').value=tourQuery
  if(name==='Metro'&&s.from!==s.to&&paths(s.from,s.mode==='Fewest changes')[s.to].stops)calculate()
 }
 const coffeeImage=$('.coffee img')
@@ -315,6 +361,20 @@ document.onclick=async e=>{
   const button=$('.menu')
   button.setAttribute('aria-expanded',button.getAttribute('aria-expanded')==='true'?'false':'true')
   return
+ }
+ if(k==='tour'||k==='tourSight'){
+   tourQuery=k==='tour'?v:attractions[+v].name
+   return go('Tourism')
+ }
+ if(k==='tourClear'){
+   tourQuery=$('#tourSearch').value=''
+   $('#tourResults').innerHTML=tourList('')
+   return $('#tourSearch').focus()
+ }
+ if(k==='tourRoute'){
+   if(s.from===v)s.from=s.to!==v?s.to:stations.find(n=>n!==v)
+   s.to=v;s.cost='';delete s.destinationId
+   return go('Metro')
  }
  if(k==='sendRoute')return sendRoute()
  if(k==='bookmark'){
@@ -378,6 +438,7 @@ document.onchange=e=>{
 }
 document.oninput=e=>{
  const k=e.target.id
+ if(k==='tourSearch'){tourQuery=e.target.value;$('#tourResults').innerHTML=tourList(tourQuery);return}
  if(k==='card'){s.card=e.target.checked;return render()}
  if(['cost','count','round'].includes(k)){s[k]=k==='round'?e.target.checked:e.target.value;calculate()}
  if(['expense','people'].includes(k)){

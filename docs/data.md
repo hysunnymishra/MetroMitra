@@ -55,3 +55,11 @@ The published directory is © [OpenStreetMap contributors](https://www.openstree
 3. Record the subject, photographer, year, original Commons filename and licence. The first 13 place photos use numeric positions. Later photos match the place name or a specific object mapping in the app.
 4. Verify the thumbnail, dialog, link to the original, licence link and footer catalogue. Check small screens for long credits.
 5. Keep the category icon when a suitable photo is unavailable. A search result alone does not establish permission to reuse an image.
+
+## Delhi Tourism metro itinerary
+
+The [Delhi Tourism table](https://www.delhitourism.gov.in/itinerary/metro_itinerary.html) was checked on 30 December 2026. The [itinerary module](../dist/tourism.mjs) preserves 13 station groups and 45 distinct sights. The source repeats Red Fort under Chandni Chowk. Whitespace is normalised and the repeated entry appears once.
+
+Open [Delhi by metro](https://imetromitra.netlify.app/#Tourism) or use Discover and Plan My Day. The route button targets the listed station. A map link searches for the attraction separately. The table describes access and supplies no distance, gate, opening hours or nearest-station guarantee. MetroMitra keeps its own place guides and saved IDs separate.
+
+When refreshing the table, compare each row against the source. Retain source spellings for search and use network names for routing. Pragati Maidan maps to Supreme Court, Qutab Minar to Qutub Minar and Chattarpur to Chhatarpur. Review the group counts in the planner tests and run `npm run build`.

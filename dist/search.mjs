@@ -1,6 +1,7 @@
 import { stations, stationLines } from './network.mjs'
 
 const aliases = {
+  'Supreme Court':['Pragati Maidan'],
   'Millennium City Centre Gurugram':['HUDA City Centre','HUDA City Center','Gurgaon','Gurugram','Millennium City Center'],
   'Seva Teerth':['Udyog Bhawan','Udyog Bhavan'],
   'Dr. Baba Saheb Ambedkar Hospital':['Rohini West','BSA Hospital'],
@@ -21,7 +22,7 @@ const aliases = {
   'Tughlakabad':['Tughlaqabad','Tuglakabad'],
   'Sikanderpur':['Sikandarpur'],
   'Karkarduma':['Karkardooma'],
-  'Chhatarpur':['Chhattarpur','Chatarpur'],
+  'Chhatarpur':['Chhattarpur','Chatarpur','Chattarpur'],
   'Guru Teg Bahadur Nagar':['GTB Nagar'],
   'Ramakrishna Ashram Marg':['RK Ashram Marg'],
   'JLN Stadium':['Jawaharlal Nehru Stadium'],

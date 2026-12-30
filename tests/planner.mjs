@@ -239,3 +239,23 @@ assert(el('dialog').innerHTML.includes('Check exit on Google'))
 await click('saved:'+dinner.id)
 location.hash='Passport';onhashchange()
 assert(el('main').innerHTML.includes(dinner.name))
+
+import { groups, attractions, findSights } from '../dist/tourism.mjs'
+assert.equal(groups.length,13)
+assert.equal(new Set(groups.map(g=>g.station)).size,13)
+assert.deepEqual(groups.map(g=>g.sights.length),[7,7,1,14,2,1,3,1,2,2,1,3,1])
+assert.equal(new Set(attractions.map(p=>p.title)).size,45)
+for(const {station,sourceName} of groups){
+  assert.ok(stations.includes(station))
+  assert.equal(searchStations(sourceName)[0],station)
+}
+for(const sight of attractions){
+  assert.ok(findSights(sight.title,false).includes(sight))
+  assert.ok(findSights(sight.name,false).includes(sight))
+  assert.equal(new URL(sight.map).searchParams.get('query'),sight.name+', Delhi, India')
+}
+assert.equal(findSights('Red Fort').length,1)
+assert.equal(findSights('Pragati Maidan').length,3)
+assert.equal(findSights('ISKCON')[0].station,'Nehru Place')
+assert.equal(findSights('xxxx').length,0)
+console.log('Delhi Tourism station aliases, 45 sights, search and map queries checked')
