@@ -42,6 +42,7 @@ function clearPassport(){
 }
 function notice(t){$('aside').textContent=t;clearTimeout(timer);timer=setTimeout(()=>$('aside').textContent='',2600)}
 function page(){
+ if(location.hash==='#Delhi')return 'Getaways'
  if(location.hash.startsWith('#Together?'))return 'Together'
  if(location.hash.startsWith('#Metro?'))return 'Metro'
  return [...tabs,'Getaways','Tourism'].find(x=>encodeURIComponent(x)===location.hash.slice(1))||tabs[0]
@@ -109,7 +110,7 @@ function tripResults(){
 }
 function trips(){
  const field=(key,label,values)=>'<label>'+label+select('browse-'+key,values,tripFilters[key],label)+'</label>'
- return '<div class="cityGuide"><h1>Places by station</h1><input id="tripQuery" type="search" placeholder="Search stations or places" aria-label="Search stations or places" maxlength="80">'+
+ return '<div class="cityGuide"><h1>Places by station</h1><p class="sub">Choose a city or search by place and station. Confirm visitor access before travelling.</p><input id="tripQuery" type="search" placeholder="Search stations or places" aria-label="Search stations or places" maxlength="80">'+
  '<div class="fields">'+field('city','City',['All',...cities])+field('line','Metro line',['All',...new Set(catalog.flatMap(p=>p.lines).sort())])+field('category','Category',['All',...new Set(catalog.map(p=>p.category).sort())])+field('theme','Experience',themes)+
  btn('Clear filters','resetTrips','text')+(db.picks.length?btn('My day ('+db.picks.length+')','nav:Plan My Day','primary'):'')+'</div><div id="tripResults">'+tripResults()+'</div></div>'
 }
@@ -118,7 +119,7 @@ function tourismLink(station){
  return '<div class="row wrap tripLinks">'+btn(count?'Delhi Tourism ('+count+') →':'Delhi Tourism →','tour:'+(count?station:''),'tourLink')+btn('Places by station →','openTrips','tourLink')+'</div>'
 }
 
-const tourAliases={'Qutub Minar':11,'Lodhi Garden':0,'Chhatarpur Temple':109,'Crafts Museum':69,'Akshardham Temple':71,'Janpath':50}
+const tourAliases={'Bangla Sahib Gurudwara':121,'Shankar’s International Dolls Museum':116,'National Zoological Park':113,'Qutub Minar':11,'Lodhi Garden':0,'Chhatarpur Temple':109,'Crafts Museum':69,'Akshardham Temple':71,'Janpath':50}
 const tourPlace=h=>venue(tourAliases[h.name])||catalog.find(p=>p.name.replaceAll('’',"'")===h.name.replaceAll('’',"'"))
 function tourList(query){
  const results=findSights(query)
@@ -160,7 +161,7 @@ function home(){
  <p>Find a route, a place to visit or an exit guide.</p>
  <div class="field">${icon('pin')}${btn('Search stations or places…','choose','','Search stations and places')}${btn(icon('arrow'),'choose:guide','primary','Open search')}</div>
  <div class="shortcuts">${btn(icon('train')+'Plan route','nav:Metro','routeFirst')}${btn(icon('Dates')+'Date spots','quick:Dates')}${btn(icon('pin')+'All places','openTrips')}</div></section></div><div class="covercredit">${photoCredit(13)}</div><div class="covercredit mobileCredit">${photoCredit(6)}</div>
- <section class="content" id="guide"><div class="row between heading"><div><div class="eyebrow">${locality(s.station)} · Station guide</div>
+ <section class="content" id="guide"><a class="delhiGuide" href="#Delhi"><span>Explore Delhi · 48 places with photos</span> ${icon('arrow')}</a><div class="row between heading"><div><div class="eyebrow">${locality(s.station)} · Station guide</div>
  <h2>Explore from ${s.station}</h2><div class="lineInfo">${lineInfo(s.station)}</div></div>
  <div class="row wrap tools">${btn('Plan route here','tourRoute:'+s.station,'primary')}${btn('Change station '+icon('down'),'choose:guide')}${select('range',range,s.range==='All'?range[0]:s.range,'Distance')}</div></div>
  <div class="filters">${types.map((t,i)=>btn(icon(t)+['All places','Date spots','Nature','Heritage','Food trails','Art','Shopping','Sports'][i],'filter:'+t,t===s.filter?'active':'')).join('')}</div>
@@ -196,7 +197,8 @@ function picker(key='guide'){
    const query=input.value.trim().toLowerCase()
    const normalize=t=>t.toLowerCase().replace(/[^\p{L}\p{M}\d]/gu,'')
    const word=normalize(query)
-   const results=key==='guide'&&word?catalog.filter(p=>normalize(p.name).includes(word)||normalize(p.area).includes(word)):[]
+   const hitsByName=new Set(key==='guide'&&word?searchTrips(query,'',true).map(p=>p.photo):[])
+   const results=key==='guide'&&word?catalog.filter(p=>hitsByName.has(p.photo)||normalize(p.name).includes(word)||normalize(p.area).includes(word)):[]
    if(results.length>=1&&matches.length===1&&normalize(matches[0])!==word&&normalize(results[0].name).endsWith(word)&&word.length>=5){
     matches=[]
     optionsMarkup=''
@@ -302,6 +304,7 @@ function restore([from,to,mode]){
  Object.assign(s,{from,to,mode,cost:'',destinationId:undefined})
 }
 function openLink(){
+ if(location.hash==='#Delhi')Object.assign(tripFilters,{city:'Delhi',query:'',category:'All',theme:'All',line:'All',limit:6})
  if(location.hash.startsWith('#Together?')){
   const params=new URLSearchParams(location.hash.split('?')[1])
   const [a,b,n]=['a','b','meet'].map(k=>params.get(k))
@@ -510,7 +513,7 @@ document.onclick=async e=>{
   db.picks=[...db.plan.ids];persist();return go('Plan My Day')
  }
  if(k==='sharePlan')return share('MetroMitra · From '+s.station+' · '+s.hours+' h'+(s.goal!=null?' · Budget goal ₹'+s.goal:'')+'\n'+proposed().map(p=>p.name+' via '+p.station+' '+mapLink(p.id)).join('\n'))
- if(k==='resetTrips'){Object.assign(tripFilters,{city:'All',line:'All',theme:'All',category:'All',query:'',limit:6});return render()}
+ if(k==='resetTrips'){history.replaceState(null,'','#Getaways');Object.assign(tripFilters,{city:'All',line:'All',theme:'All',category:'All',query:'',limit:6});return render()}
  if(k==='moreTrips'){tripFilters.limit+=6;$('#tripResults').innerHTML=tripResults();return}
  if(k==='drop'&&s.friends[id]){s.friends.splice(id,1);s.pick='';return render()}
  if(k==='invite'){
@@ -648,7 +651,7 @@ document.onchange=e=>{
  if(['from','to','a','b','station'].includes(k))return changeStation(k,e.target.value)
  if(k.startsWith('browse-')){
   const key=k.slice(7)
-  if(['city','line','category','theme'].includes(key)){tripFilters[key]=e.target.value;tripFilters.limit=6;$('#tripResults').innerHTML=tripResults()}
+  if(['city','line','category','theme'].includes(key)){if(key==='city')history.replaceState(null,'',e.target.value==='Delhi'?'#Delhi':'#Getaways');tripFilters[key]=e.target.value;tripFilters.limit=6;$('#tripResults').innerHTML=tripResults()}
   return
  }
  const choices={hours:['3','4','6','8','10','12'],range:['All distances','At station','Nearby','Farther'],visits:['2','3','4','5','6','8'],interest:themes}

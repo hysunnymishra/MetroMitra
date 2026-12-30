@@ -23,7 +23,7 @@ Try **Pari Chowk → Cyber City**. Compare the two route preferences, look for t
 
 ## Coverage and limits
 
-MetroMitra offers **274 station choices** and **37 curated places**. The archived snapshot contains 4,390 mapped listings that are excluded from recommendations. Run `node scripts/inventory.mjs` for the review queue. See [review notes](docs/catalogue.md).
+MetroMitra offers **274 station choices** and **52 curated places**. The archived snapshot contains 4,390 mapped listings that are excluded from recommendations. Run `node scripts/inventory.mjs` for the review queue. See [review notes](docs/catalogue.md).
 
 - **Routes** use a static graph of Delhi Metro, Rapid Metro Gurugram and the Noida–Greater Noida Aqua Line. Check current operations with the operator.
 - **Fares** are estimated automatically for the Aqua Line portion only. Enter other operators’ fares to complete the total.

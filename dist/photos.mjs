@@ -45,12 +45,22 @@ export const photos = [
  ["Brown hawk-owl at Asola Bhatti Wildlife Sanctuary","Koshy Koshy",2018,"Brown_Hawk_Owl_%2840522136102%29.jpg","by/2.0"],
  ["Tughlaqabad Fort","Rangan Datta Wiki",2017,"Tuglagbad_Fort_Panorama.jpg","by-sa/4.0"],
  ["Chhatarpur Temple","Sujit kumar",2006,"Chattarpur_Temple.jpg","by-sa/4.0"],
- ["Yamuna at Okhla Bird Sanctuary","Amit.pratap1988",2014,"View_of_yamuna_from_okhla_bird_sanctuary.jpg","by-sa/3.0"]]
+ ["Yamuna at Okhla Bird Sanctuary","Amit.pratap1988",2014,"View_of_yamuna_from_okhla_bird_sanctuary.jpg","by-sa/3.0"],
+ ["Janpath Market", "Wasted Time R", 2006, "CrossingJanpath.jpg", "Public domain"],
+ ["Jhandewalan Devi Mandir", "Ashish Bhatnagar", 2009, "Jhandewali_Devi_Mandir%2C_Delhi_by_Ashish05.jpg", "Public domain"],
+ ["Kalkaji Mandir", "Kalkama", "uploaded 2006", "Kalkaji-shrine.jpg", "Public domain"],
+ ["National Museum", "Miya.m", 2009, "India_national_museum_01.jpg", "by-sa/3.0"],
+ ["Nehru Planetarium", "Analizer", 2012, "Nehru_Planetarium_Entrance_Stone.jpg", "by-sa/3.0"],
+ ["National War Memorial", "Ministry of Defence", 2020, "Amar_Chakra%2C_National_War_Memorial%2C_New_Delhi_%28cropped%29.jpg", "GODL-India"],
+ ["Gurudwara Bangla Sahib", "Ken Wieland", 2009, "Front_view_of_Gurudwara_Bangla_Sahib%2C_Delhi.jpg", "by-sa/2.0"],
+ ["National Gandhi Museum", "Shilpa Agarwal", 2009, "Entrance_of_National_Gandhi_Museum%2C_Raj_Ghat%2C_New_Delhi.jpg", "by/2.0"]]
 ].map(([alt,author,year,file,license],id)=>({
  alt,author,year,src:'photos/'+id+'.webp',
  original:'https://commons.wikimedia.org/wiki/File:'+file,
- license:'https://creativecommons.org/licenses/'+license+'/',
- label:'CC '+license.replace('/',' ').toUpperCase()
+ license:license==='Public domain'?'https://commons.wikimedia.org/wiki/File:'+file:
+  license==='GODL-India'?'https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf':
+  'https://creativecommons.org/licenses/'+license+'/',
+ label:!license.includes('/')?license:'CC '+license.replace('/',' ').toUpperCase()
 }))
 
 export function credit(id){
